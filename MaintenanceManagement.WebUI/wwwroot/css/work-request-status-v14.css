@@ -1,0 +1,16 @@
+/* İş Talebi V14 - mevcut mavi temayı değiştirmeden eklenen görünümler */
+.wrp-v14 .wrp-hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.wrp-v14 .wrp-panel{border-radius:16px;overflow:hidden}
+.wrp-v14-filter{position:relative}.wrp-v14-filter i{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#557ab6}
+.wrp-v14-filter input{padding-left:42px;min-height:44px;border-radius:10px}
+.wrp-v14-table{min-width:900px;color:#092756}
+.wrp-v14-table thead{background:#e6efff}
+.wrp-v14-table th{font-size:13px;white-space:nowrap;border-top:0;border-bottom:1px solid #c9dcf8;padding:14px}
+.wrp-v14-table td{font-size:14px;vertical-align:middle;padding:15px 14px;border-color:#e2ebfa}
+.wrp-status-pill{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:12px;padding:6px 11px;border-radius:999px;white-space:nowrap}
+.wrp-status-new{background:#ddf7e8!important;color:#087944!important;border:1px solid #b6e7cc}
+.wrp-status-pending{background:#fff2d2!important;color:#9c6200!important;border:1px solid #ffdc8c}
+.wrp-status-converted{background:#ddecff!important;color:#1654b2!important;border:1px solid #bcd7fe}
+.wrp-status-cancelled{background:#ffe7e8!important;color:#a42d38!important;border:1px solid #ffc5c9}
+.wrp-v14-empty{padding:24px;text-align:center;color:#52749f}
+.wrp-detail-pill.wrp-status-new,.wrp-detail-pill.wrp-status-converted,.wrp-detail-pill.wrp-status-pending,.wrp-detail-pill.wrp-status-cancelled{padding:10px 17px}

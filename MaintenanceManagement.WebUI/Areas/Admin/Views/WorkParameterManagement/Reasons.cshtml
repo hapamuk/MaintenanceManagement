@@ -1,0 +1,87 @@
+@model MaintenanceManagement.Application.DTOS.WorkFailureCatalogDtos.FailureReasonsPoolVm
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Arıza Sebebi Eşleştirmeleri";
+    var available = Model.Causes.Where(x => !x.Assigned && x.IsActive).ToList();
+    var assigned = Model.Causes.Where(x => x.Assigned).ToList();
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/work-parameters-v5.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/work-failure-catalog-v9.css" asp-append-version="true" />
+}
+<div class="container-fluid wp5-page wf9-page">
+    @await Html.PartialAsync("_Nav", (MaintenanceManagement.Application.DTOs.WorkParameters.WorkParameterIndexVm)ViewBag.NavParameters)
+    <section class="wf9-card">
+        <header class="wf9-heading">
+            <div><div class="wf9-eyebrow">PARAMETRE YÖNETİMİ</div>
+                <h3><i class="fas fa-exclamation-triangle"></i> İş Alt Türü – Arıza Sebebi</h3>
+                <p>Bir sebebi yalnızca bir kez tanımlayın, istediğiniz kadar iş alt türünde kullanın.</p>
+            </div>
+            <span class="wf9-info"><i class="fas fa-link"></i> Bağlantılar silinmez, pasifleştirilir</span>
+        </header>
+        <form method="get" asp-action="Reasons" class="wf9-selection">
+            <label for="wf9-selected-subtype">İş türü / iş alt türü seçiniz</label>
+            <select id="wf9-selected-subtype" name="subTypeId" class="form-control" onchange="this.form.submit()">
+                <option value="0">İş alt türü seçin...</option>
+                @foreach (var item in Model.SubTypes) {
+                    <option value="@item.Id" selected="@(Model.SelectedSubTypeId == item.Id)">@item.Name</option>
+                }
+            </select>
+        </form>
+        @if(Model.SelectedSubTypeId == 0) {
+            <div class="wf9-empty"><i class="fas fa-hand-pointer"></i> Eşleştirme yapmak için yukarıdan bir iş alt türü seçin.</div>
+        } else {
+            <div class="wf9-pools">
+                <form id="wf9-available-reasons" asp-action="MoveFailureReasons" method="post" class="wf9-pool" data-pool-form>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="subTypeId" value="@Model.SelectedSubTypeId" />
+                    <input type="hidden" name="assign" value="true" />
+                    <div class="wf9-pool-title"><strong><i class="fas fa-inbox"></i> Eklenebilir Arıza Sebepleri</strong><span>@available.Count</span></div>
+                    <input class="form-control wf9-search" type="search" data-target="wf9-available-reasons-list" placeholder="Sebep adına veya kaynağına göre ara..." aria-label="Eklenebilir sebeplerde ara" />
+                    <select multiple size="10" name="reasonIds" id="wf9-available-reasons-list" class="form-control wf9-list" aria-label="Eklenebilir sebepler">
+                        @foreach(var item in available) {
+                            <option value="@item.Id" data-search="@(item.Name + " " + item.Origin)">@item.Name (@item.Origin)</option>
+                        }
+                    </select>
+                    @if(available.Count == 0) { <small class="wf9-help">Eklenebilir aktif sebep kalmadı.</small> }
+                </form>
+                <div class="wf9-arrows">
+                    <button type="submit" form="wf9-available-reasons" class="wf9-arrow wf9-add" title="Seçilileri ata" aria-label="Sebep ata"><i class="fas fa-arrow-right"></i></button>
+                    <button type="submit" form="wf9-assigned-reasons" class="wf9-arrow wf9-remove" title="Seçilileri kaldır" aria-label="Sebep bağlantısını pasifleştir"><i class="fas fa-arrow-left"></i></button>
+                </div>
+                <form id="wf9-assigned-reasons" asp-action="MoveFailureReasons" method="post" class="wf9-pool" data-pool-form>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="subTypeId" value="@Model.SelectedSubTypeId" />
+                    <input type="hidden" name="assign" value="false" />
+                    <div class="wf9-pool-title"><strong><i class="fas fa-check-circle"></i> Atanmış Arıza Sebepleri</strong><span>@assigned.Count</span></div>
+                    <input class="form-control wf9-search" type="search" data-target="wf9-assigned-reasons-list" placeholder="Atanmış sebeplerde ara..." aria-label="Atanmış sebeplerde ara" />
+                    <select multiple size="10" name="reasonIds" id="wf9-assigned-reasons-list" class="form-control wf9-list" aria-label="Atanmış sebepler">
+                        @foreach(var item in assigned) {
+                            <option value="@item.Id" data-search="@(item.Name + " " + item.Origin)">@item.Name (@item.Origin)</option>
+                        }
+                    </select>
+                    @if(assigned.Count == 0) { <small class="wf9-help">Bu iş alt türüne arıza sebebi atanmadı.</small> }
+                </form>
+            </div>
+        }
+        <details class="wf9-create">
+            <summary><i class="fas fa-plus-circle"></i> Katalogda bulunmayan yeni arıza sebebi oluştur</summary>
+            <form asp-action="CreateReason" method="post" class="wf9-create-form">
+                @Html.AntiForgeryToken()
+                <label>İş Alt Türü
+                    <select name="WorkSubTypeId" class="form-control" required>
+                        <option value="">Seçiniz</option>
+                        @foreach(var item in Model.SubTypes) { <option value="@item.Id" selected="@(item.Id == Model.SelectedSubTypeId)">@item.Name</option> }
+                    </select>
+                </label>
+                <label>Yeni Arıza Sebebi
+                    <input name="Name" class="form-control" maxlength="150" required placeholder="Örn. Güç kaynağı arızası" />
+                </label>
+                <label class="wf9-checkbox"><input type="checkbox" name="IsActive" value="true" checked /> Aktif oluştur</label>
+                <button type="submit" class="btn btn-primary">Yeni Sebep Kaydet</button>
+            </form>
+            <p class="wf9-help">Eski kayıtlar tekrar oluşturulmaz; yeni ad yalnızca katalogda gerçekten yoksa eklenir.</p>
+        </details>
+    </section>
+</div>
+@section Scripts { <script src="~/js/work-failure-catalog-v9.js" asp-append-version="true"></script> }

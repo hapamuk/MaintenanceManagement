@@ -879,7 +879,7 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<int>("UnitId")
+                    b.Property<int?>("UnitId")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -1445,6 +1445,60 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.ToTable("WarehouseStocks");
                 });
 
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkFailureReason", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("WorkSubTypeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkSubTypeId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("WorkFailureReasons", (string)null);
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkFailureReasonResultLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("WorkFailureReasonId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkResolutionResultId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkResolutionResultId");
+
+                    b.HasIndex("WorkFailureReasonId", "WorkResolutionResultId")
+                        .IsUnique();
+
+                    b.ToTable("WorkFailureReasonResultLinks", (string)null);
+                });
+
             modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrder", b =>
                 {
                     b.Property<int>("Id")
@@ -1998,6 +2052,64 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.ToTable("WorkRequestFiles");
                 });
 
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkRequestGeoPoint", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("Latitude")
+                        .HasPrecision(10, 7)
+                        .HasColumnType("decimal(10,7)");
+
+                    b.Property<decimal>("Longitude")
+                        .HasPrecision(10, 7)
+                        .HasColumnType("decimal(10,7)");
+
+                    b.Property<int>("WorkRequestId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkRequestId")
+                        .IsUnique();
+
+                    b.ToTable("WorkRequestGeoPoints", (string)null);
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkResolutionResult", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("WorkFailureReasonId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkFailureReasonId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("WorkResolutionResults", (string)null);
+                });
+
             modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkSubType", b =>
                 {
                     b.Property<int>("Id")
@@ -2034,6 +2146,124 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.ToTable("WorkSubTypes");
                 });
 
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkSubTypeFailureReasonLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("WorkFailureReasonId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkSubTypeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkFailureReasonId");
+
+                    b.HasIndex("WorkSubTypeId", "WorkFailureReasonId")
+                        .IsUnique();
+
+                    b.ToTable("WorkSubTypeFailureReasonLinks", (string)null);
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkSubTypeRoleAssignment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkSubTypeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("WorkSubTypeId", "RoleId")
+                        .IsUnique();
+
+                    b.ToTable("WorkSubTypeRoleAssignments", (string)null);
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkSubTypeRoleScope", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Scope")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkSubTypeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("WorkSubTypeId", "RoleId", "Scope")
+                        .IsUnique();
+
+                    b.ToTable("WorkSubTypeRoleScopes", (string)null);
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkSubTypeUnitRoute", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDefaultForRequests")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("UnitId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkSubTypeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UnitId");
+
+                    b.HasIndex("WorkSubTypeId")
+                        .IsUnique()
+                        .HasFilter("[IsActive] = 1 AND [IsDefaultForRequests] = 1");
+
+                    b.HasIndex("WorkSubTypeId", "UnitId")
+                        .IsUnique();
+
+                    b.ToTable("WorkSubTypeUnitRoutes", (string)null);
+                });
+
             modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkType", b =>
                 {
                     b.Property<int>("Id")
@@ -2063,6 +2293,33 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("WorkTypes");
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkTypeSubTypeLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("WorkSubTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkTypeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkSubTypeId");
+
+                    b.HasIndex("WorkTypeId", "WorkSubTypeId")
+                        .IsUnique();
+
+                    b.ToTable("WorkTypeSubTypeLinks", (string)null);
                 });
 
             modelBuilder.Entity("MaintenanceManagement.Domain.Entities.Asset", b =>
@@ -2393,9 +2650,7 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                 {
                     b.HasOne("MaintenanceManagement.Domain.Entities.Unit", "Unit")
                         .WithMany("Roles")
-                        .HasForeignKey("UnitId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                        .HasForeignKey("UnitId");
 
                     b.Navigation("Unit");
                 });
@@ -2607,6 +2862,32 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.Navigation("Material");
 
                     b.Navigation("Warehouse");
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkFailureReason", b =>
+                {
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkSubType", "WorkSubType")
+                        .WithMany()
+                        .HasForeignKey("WorkSubTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("WorkSubType");
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkFailureReasonResultLink", b =>
+                {
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkFailureReason", null)
+                        .WithMany()
+                        .HasForeignKey("WorkFailureReasonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkResolutionResult", null)
+                        .WithMany()
+                        .HasForeignKey("WorkResolutionResultId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrder", b =>
@@ -2904,6 +3185,28 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.Navigation("WorkRequest");
                 });
 
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkRequestGeoPoint", b =>
+                {
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkRequest", "WorkRequest")
+                        .WithMany()
+                        .HasForeignKey("WorkRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("WorkRequest");
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkResolutionResult", b =>
+                {
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkFailureReason", "FailureReason")
+                        .WithMany("Results")
+                        .HasForeignKey("WorkFailureReasonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FailureReason");
+                });
+
             modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkSubType", b =>
                 {
                     b.HasOne("MaintenanceManagement.Domain.Entities.WorkType", "WorkType")
@@ -2911,6 +3214,97 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                         .HasForeignKey("WorkTypeId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.Navigation("WorkType");
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkSubTypeFailureReasonLink", b =>
+                {
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkFailureReason", null)
+                        .WithMany()
+                        .HasForeignKey("WorkFailureReasonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkSubType", null)
+                        .WithMany()
+                        .HasForeignKey("WorkSubTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkSubTypeRoleAssignment", b =>
+                {
+                    b.HasOne("MaintenanceManagement.Domain.Entities.Role", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkSubType", "WorkSubType")
+                        .WithMany()
+                        .HasForeignKey("WorkSubTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+
+                    b.Navigation("WorkSubType");
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkSubTypeRoleScope", b =>
+                {
+                    b.HasOne("MaintenanceManagement.Domain.Entities.Role", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkSubType", "WorkSubType")
+                        .WithMany()
+                        .HasForeignKey("WorkSubTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+
+                    b.Navigation("WorkSubType");
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkSubTypeUnitRoute", b =>
+                {
+                    b.HasOne("MaintenanceManagement.Domain.Entities.Unit", "Unit")
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkSubType", "WorkSubType")
+                        .WithMany()
+                        .HasForeignKey("WorkSubTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Unit");
+
+                    b.Navigation("WorkSubType");
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkTypeSubTypeLink", b =>
+                {
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkSubType", "WorkSubType")
+                        .WithMany()
+                        .HasForeignKey("WorkSubTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkType", "WorkType")
+                        .WithMany()
+                        .HasForeignKey("WorkTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("WorkSubType");
 
                     b.Navigation("WorkType");
                 });
@@ -3109,6 +3503,11 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.Navigation("WarehouseStocks");
 
                     b.Navigation("WorkOrderMaterials");
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkFailureReason", b =>
+                {
+                    b.Navigation("Results");
                 });
 
             modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrder", b =>

@@ -1,0 +1,127 @@
+@model MaintenanceManagement.Application.DTOs.WorkParameters.WorkAccessRoleCentricVm
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "İş Alt Türü – Rol Kapsamları";
+    var requestIds = Model.ActiveScopes.Where(x => x.Scope == 1).Select(x => x.WorkSubTypeId).ToHashSet();
+    var executeIds = Model.ActiveScopes.Where(x => x.Scope == 2).Select(x => x.WorkSubTypeId).ToHashSet();
+    var selectedRole = Model.Roles.FirstOrDefault(x => x.Id == Model.SelectedRoleId);
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/work-parameters-v5.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/work-access-v7.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/work-role-centric-v8.css" asp-append-version="true" />
+}
+<div class="container-fluid wp5-page wa7-page wr8-page">
+    @await Html.PartialAsync("_Nav", Model.Parameters)
+    <section class="wp5-card wr8-card">
+        <div class="wp5-card-head">
+            <div>
+                <h3><i class="fas fa-user-shield mr-2"></i> İş Alt Türü – Rol Kapsamı</h3>
+                <p>Önce kurum genelindeki rolü seçin. Ardından talep oluşturabileceği ve iş emri yürütebileceği iş alt türlerini birbirinden bağımsız olarak belirleyin.</p>
+            </div>
+        </div>
+        <form asp-area="Admin" asp-controller="WorkParameterManagement" asp-action="Roles"
+              method="get" class="wr8-role-picker">
+            <label for="wr8-role"><i class="fas fa-id-badge mr-1"></i> Rol Seçimi</label>
+            <select name="roleId" id="wr8-role" class="form-control" onchange="this.form.submit()">
+                <option value="0">— Rol seçiniz —</option>
+                @foreach (var role in Model.Roles)
+                {
+                    <option value="@role.Id" selected="@(Model.SelectedRoleId == role.Id)">@role.Name (@role.Code)</option>
+                }
+            </select>
+            <small>Yalnızca aktif roller listelenir. Organizasyon veya izin seçimi bu ekranda yapılmaz.</small>
+        </form>
+        @if (selectedRole == null)
+        {
+            <div class="wa7-empty"><i class="fas fa-hand-pointer mr-2"></i> İş alt türlerini yönetmek için bir rol seçin.</div>
+        }
+        else
+        {
+            <div class="wr8-role-info">
+                <i class="fas fa-user-check"></i>
+                <div><strong>@selectedRole.Name</strong><small>Rol kodu: @selectedRole.Code</small></div>
+                <span><i class="fas fa-check-circle"></i> Aktif Rol</span>
+            </div>
+            <h4 class="wa7-section-heading"><i class="fas fa-clipboard-list mr-2"></i> 1. Bu rolün <strong>talep oluşturabileceği</strong> iş türü / alt türleri</h4>
+            <p class="wa7-description">Sağa taşıdığınız iş alt türlerinde bu rol talep oluşturabilir. Genel işlem izinleri ayrıca RolePermission üzerinden kontrol edilecektir.</p>
+            <div class="wa7-transfer wr8-transfer">
+                <form id="wr8-req-add" class="wa7-pool wr8-pool" asp-area="Admin" asp-controller="WorkParameterManagement" asp-action="MoveRoleSubTypes" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="roleId" value="@Model.SelectedRoleId" />
+                    <input type="hidden" name="scope" value="1" />
+                    <input type="hidden" name="assign" value="true" />
+                    <h5>Atanmamış İş Alt Türleri <span>@Model.SubTypes.Count(x => !requestIds.Contains(x.Id))</span></h5>
+                    <input type="search" class="form-control wr8-search" data-for="wr8-req-available" placeholder="İş türü veya alt türü ara..." aria-label="Talep için atanmamış iş alt türlerini ara" />
+                    <select id="wr8-req-available" name="subTypeIds" class="wa7-select" multiple size="9" aria-label="Talep için atanmamış iş alt türleri">
+                        @foreach (var sub in Model.SubTypes.Where(x => !requestIds.Contains(x.Id)))
+                        {
+                            <option value="@sub.Id">@sub.WorkTypeName / @sub.SubTypeName</option>
+                        }
+                    </select>
+                    <small>Ctrl/Shift ile birden fazla seçim yapabilirsiniz.</small>
+                </form>
+                <div class="wa7-arrows wr8-arrows">
+                    <button type="submit" form="wr8-req-add" class="btn btn-primary" title="Seçili iş alt türlerini talep kapsamına ekle"><i class="fas fa-arrow-right"></i><span class="sr-only">Ekle</span></button>
+                    <button type="submit" form="wr8-req-remove" class="btn btn-outline-danger" title="Seçili iş alt türlerini talep kapsamından çıkar"><i class="fas fa-arrow-left"></i><span class="sr-only">Çıkar</span></button>
+                </div>
+                <form id="wr8-req-remove" class="wa7-pool wr8-pool" asp-area="Admin" asp-controller="WorkParameterManagement" asp-action="MoveRoleSubTypes" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="roleId" value="@Model.SelectedRoleId" />
+                    <input type="hidden" name="scope" value="1" />
+                    <input type="hidden" name="assign" value="false" />
+                    <h5>Talep Oluşturabileceği Alt Türler <span>@Model.SubTypes.Count(x => requestIds.Contains(x.Id))</span></h5>
+                    <input type="search" class="form-control wr8-search" data-for="wr8-req-assigned" placeholder="Atanmış iş türü veya alt türü ara..." aria-label="Talep için atanmış iş alt türlerini ara" />
+                    <select id="wr8-req-assigned" name="subTypeIds" class="wa7-select" multiple size="9" aria-label="Talep için atanmış iş alt türleri">
+                        @foreach (var sub in Model.SubTypes.Where(x => requestIds.Contains(x.Id)))
+                        {
+                            <option value="@sub.Id">@sub.WorkTypeName / @sub.SubTypeName</option>
+                        }
+                    </select>
+                    <small>Sol ok, bağlantıyı silmez; pasifleştirir.</small>
+                </form>
+            </div>
+            <h4 class="wa7-section-heading"><i class="fas fa-tools mr-2"></i> 2. Bu rolün <strong>iş emri yürütebileceği</strong> iş türü / alt türleri</h4>
+            <p class="wa7-description">İş emri kapsamı talep kapsamından bağımsızdır. Gerçek personel atamasında birim ve ekip kontrolü uygulanmalıdır.</p>
+            <div class="wa7-transfer wr8-transfer">
+                <form id="wr8-exe-add" class="wa7-pool wr8-pool" asp-area="Admin" asp-controller="WorkParameterManagement" asp-action="MoveRoleSubTypes" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="roleId" value="@Model.SelectedRoleId" />
+                    <input type="hidden" name="scope" value="2" />
+                    <input type="hidden" name="assign" value="true" />
+                    <h5>Atanmamış İş Alt Türleri <span>@Model.SubTypes.Count(x => !executeIds.Contains(x.Id))</span></h5>
+                    <input type="search" class="form-control wr8-search" data-for="wr8-exe-available" placeholder="İş türü veya alt türü ara..." aria-label="İş emri için atanmamış iş alt türlerini ara" />
+                    <select id="wr8-exe-available" name="subTypeIds" class="wa7-select" multiple size="9" aria-label="İş emri için atanmamış iş alt türleri">
+                        @foreach (var sub in Model.SubTypes.Where(x => !executeIds.Contains(x.Id)))
+                        {
+                            <option value="@sub.Id">@sub.WorkTypeName / @sub.SubTypeName</option>
+                        }
+                    </select>
+                    <small>Ctrl/Shift ile birden fazla seçim yapabilirsiniz.</small>
+                </form>
+                <div class="wa7-arrows wr8-arrows">
+                    <button type="submit" form="wr8-exe-add" class="btn btn-primary" title="Seçili iş alt türlerini iş emri kapsamına ekle"><i class="fas fa-arrow-right"></i><span class="sr-only">Ekle</span></button>
+                    <button type="submit" form="wr8-exe-remove" class="btn btn-outline-danger" title="Seçili iş alt türlerini iş emri kapsamından çıkar"><i class="fas fa-arrow-left"></i><span class="sr-only">Çıkar</span></button>
+                </div>
+                <form id="wr8-exe-remove" class="wa7-pool wr8-pool" asp-area="Admin" asp-controller="WorkParameterManagement" asp-action="MoveRoleSubTypes" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="roleId" value="@Model.SelectedRoleId" />
+                    <input type="hidden" name="scope" value="2" />
+                    <input type="hidden" name="assign" value="false" />
+                    <h5>İş Emri Yürütebileceği Alt Türler <span>@Model.SubTypes.Count(x => executeIds.Contains(x.Id))</span></h5>
+                    <input type="search" class="form-control wr8-search" data-for="wr8-exe-assigned" placeholder="Atanmış iş türü veya alt türü ara..." aria-label="İş emri için atanmış iş alt türlerini ara" />
+                    <select id="wr8-exe-assigned" name="subTypeIds" class="wa7-select" multiple size="9" aria-label="İş emri için atanmış iş alt türleri">
+                        @foreach (var sub in Model.SubTypes.Where(x => executeIds.Contains(x.Id)))
+                        {
+                            <option value="@sub.Id">@sub.WorkTypeName / @sub.SubTypeName</option>
+                        }
+                    </select>
+                    <small>Sol ok, bağlantıyı silmez; pasifleştirir.</small>
+                </form>
+            </div>
+        }
+    </section>
+</div>
+@section Scripts {
+    <script src="~/js/work-role-centric-v8.js" asp-append-version="true"></script>
+}

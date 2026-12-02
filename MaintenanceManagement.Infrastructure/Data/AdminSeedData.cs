@@ -1,4 +1,4 @@
-﻿using MaintenanceManagement.Domain.Entities;
+using MaintenanceManagement.Domain.Entities;
 using MaintenanceManagement.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -163,6 +163,29 @@ namespace MaintenanceManagement.Infrastructure.Data
                             InitialPassword,
                             workFactor: 12);
 
+                    // Role.UnitId artık nullable. Kullanıcının PrimaryUnitId değeri
+                    // ise zorunlu int olduğundan aktif bir organizasyondan seçilir.
+                    // Önce varsa eski rolün birimini, sonra sistem birimini kullan.
+                    int? adminPrimaryUnitId = adminRole.UnitId;
+
+                    if (!adminPrimaryUnitId.HasValue ||
+                        !await context.Units.AnyAsync(
+                            x => x.Id == adminPrimaryUnitId.Value && x.IsActive,
+                            cancellationToken))
+                    {
+                        adminPrimaryUnitId = await context.Units
+                            .Where(x => x.IsActive && x.Code == SystemUnitCode)
+                            .Select(x => (int?)x.Id)
+                            .FirstOrDefaultAsync(cancellationToken);
+                    }
+
+                    if (!adminPrimaryUnitId.HasValue)
+                    {
+                        throw new InvalidOperationException(
+                            "Admin kullanıcı için aktif SYS_ADMIN birimi bulunamadı. " +
+                            "Birim kaydını kontrol edin.");
+                    }
+
                     // =================================
                     // 6.2 KULLANICI ENTITY
                     // =================================
@@ -177,7 +200,10 @@ namespace MaintenanceManagement.Infrastructure.Data
 
                         PasswordHash = passwordHash,
 
-                        PrimaryUnitId = adminRole.UnitId,
+                        // Rol kurum genelindedir; kullanıcının ana birimi zorunludur.
+                        // Eski ADMIN rolündeki UnitId varsa korunur.
+                        // Yeni global rolde UnitId null olabilir; geçerli bir birim seçilir.
+                        PrimaryUnitId = adminPrimaryUnitId.Value,
 
                         HasSystemAccess = true,
 

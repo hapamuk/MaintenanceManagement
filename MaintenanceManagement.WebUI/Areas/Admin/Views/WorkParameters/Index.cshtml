@@ -1,0 +1,131 @@
+@model MaintenanceManagement.Application.DTOs.WorkParameters.WorkParameterIndexVm
+@using System.Text.Json
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "İş Türü ve Alt Türü Parametreleri";
+    var tabs = new [] { ("types","İş Türleri"), ("subtypes","İş Alt Türleri"), ("routes","Organizasyonlar"), ("reasons","Arıza Sebepleri"), ("results","Arıza Sonuçları"), ("roles","Rol ve Yetki") };
+    var requestedTab = Context.Request.Query["tab"].ToString();
+    var activeTab = tabs.Any(t => t.Item1 == requestedTab) ? requestedTab : "types";
+}
+@section Styles { <link rel="stylesheet" href="~/css/work-parameters-v4.css" asp-append-version="true" /> }
+<div class="container-fluid wp3-page py-3" id="wp3" data-initial-tab="@activeTab"
+     data-initial-type="@Context.Request.Query["typeId"]"
+     data-initial-subtype="@Context.Request.Query["subTypeId"]"
+     data-initial-reason="@Context.Request.Query["reasonId"]">
+  <div class="wp3-header">
+    <div><span class="wp3-kicker">İŞ TALEBİ VE İŞ EMRİ YÖNETİMİ</span><h1><i class="fas fa-sliders-h mr-2"></i>İş Türü ve Alt Türü Parametreleri</h1>
+    <p>Yeni kayıt oluşturun veya mevcut iş türü ve alt türü üzerinden istediğiniz adıma geçin.</p></div>
+    <div class="wp3-quick"><button type="button" class="btn btn-outline-primary" data-goto="types">Yeni İş Türü</button><button type="button" class="btn btn-primary" data-goto="subtypes" id="wp3-add-existing"><i class="fas fa-plus mr-1"></i>Mevcut Türe Alt Tür Ekle</button></div>
+  </div>
+  <div class="wp3-note"><i class="fas fa-info-circle mr-2"></i>Yeni kayıtlar <strong>Pasif</strong> başlar. Hazır olduğunda Aktif olarak işaretleyebilirsiniz. İş talebi ekranında kullanıcıya organizasyon ve kapanış parametreleri gösterilmez.</div>
+  <div class="wp4-workspace"><div class="wp4-main">
+  <nav class="wp3-steps" aria-label="Tanımlama adımları" id="wp3-tabs">
+    @for(var i=0; i<tabs.Length; i++) { <button type="button" class="wp3-step @(tabs[i].Item1==activeTab ? "is-active" : "")" data-step="@tabs[i].Item1" aria-current="@(tabs[i].Item1==activeTab ? "step" : null)"><span class="wp3-stepnum">@(i+1)</span><span>@tabs[i].Item2</span></button> }
+  </nav>
+  <div class="wp3-context" id="wp3-context" aria-live="polite">Seçili iş türü ve alt türü adımlar arasında korunur.</div>
+  <div class="wp3-pane" data-pane="types">
+    <div class="wp3-card"><div class="wp3-card-head"><h2>İş Türü Tanımla</h2><p>Yeni bir iş alanı oluşturun veya aşağıdaki mevcut iş türünden devam edin.</p></div>
+      <form asp-action="AddType" method="post" class="wp3-formgrid">@Html.AntiForgeryToken()
+        <div><label for="wp3-type-name">İş Türü Adı</label><input id="wp3-type-name" class="form-control" name="Name" maxlength="150" required placeholder="Ör. Donanım Arızası" /></div>
+        <div class="wp3-statusinput"><label class="wp4-toggle"><input type="checkbox" name="IsActive" value="true"/><span class="wp4-toggle-track"></span><span>Oluştururken Aktif Yap</span></label><small>Seçilmezse Pasif kaydedilir</small></div>
+        <button type="submit" class="btn btn-primary">Oluştur ve İleri <i class="fas fa-arrow-right ml-1"></i></button>
+      </form>
+      <h3 class="wp3-section-title">Mevcut İş Türleri <span class="badge badge-light">@Model.WorkTypes.Count</span></h3>
+      <div class="table-responsive"><table class="table wp3-table"><thead><tr><th>İş türü</th><th>Alt tür sayısı</th><th>Durum</th><th>İşlem</th></tr></thead><tbody>
+      @foreach(var t in Model.WorkTypes){<tr><td><strong>@t.Name</strong></td><td>@Model.WorkSubTypes.Count(x=>x.ParentId==t.Id)</td><td><span class="badge @(t.IsActive?"badge-success":"badge-secondary")">@(t.IsActive?"Aktif":"Pasif")</span></td><td class="wp3-acts"><button type="button" class="btn btn-outline-info btn-sm" data-rename-kind="types" data-rename-id="@t.Id" data-rename-name="@t.Name">Düzenle</button>
+       <button type="button" class="btn btn-outline-primary btn-sm" data-select-type="@t.Id">Alt Tür Ekle <i class="fas fa-arrow-right ml-1"></i></button>
+       <form asp-action="ChangeDefinitionStatus" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="kind" value="types"/><input type="hidden" name="id" value="@t.Id"/><input type="hidden" name="isActive" value="@(!t.IsActive?"true":"false")"/><button class="wp4-status-btn @(t.IsActive?"on":"off")" type="submit" title="Durumu değiştir" aria-label="@(t.IsActive?"Pasifleştir":"Aktifleştir")"><span class="wp4-status-knob"></span></button></form>
+      </td></tr>}
+      @if(!Model.WorkTypes.Any()){<tr><td colspan="4" class="text-muted">Henüz iş türü tanımlanmadı.</td></tr>}
+      </tbody></table></div>
+    </div>
+  </div>
+  <div class="wp3-pane" data-pane="subtypes">
+    <div class="wp3-card"><div class="wp3-card-head"><h2>İş Alt Türü Ekle</h2><p>Bir iş türüne istediğiniz kadar iş alt türü ekleyebilirsiniz. Her kayıttan sonra seçili iş türü korunur.</p></div>
+    <form asp-action="AddSubType" method="post" class="wp3-formgrid">@Html.AntiForgeryToken()
+      <div><label>İş Türü</label><select class="form-control wp3-type-select" name="WorkTypeId" required><option value="">İş türü seçiniz</option>@foreach(var t in Model.WorkTypes){<option value="@t.Id">@t.Name @(t.IsActive?"":"(Pasif)")</option>}</select></div>
+      <div><label>Yeni İş Alt Türü</label><input class="form-control" name="Name" maxlength="150" required placeholder="Ör. Monitör Arızası" /></div>
+      <div class="wp3-statusinput"><label class="wp4-toggle"><input type="checkbox" name="IsActive" value="true"/><span class="wp4-toggle-track"></span><span>Aktif Olarak Oluştur</span></label><small>Başlangıç durumu: Pasif</small></div>
+      <button class="btn btn-primary" type="submit">Alt Türü Ekle <i class="fas fa-plus ml-1"></i></button>
+    </form>
+    <div class="wp3-inline-actions"><button type="button" class="btn btn-outline-primary btn-sm" data-goto="routes">Organizasyon Adımına İlerle <i class="fas fa-arrow-right"></i></button><span>Veya aynı iş türüne başka bir alt tür ekleyin.</span></div>
+    <h3 class="wp3-section-title">İş Alt Türleri</h3>
+    <div class="table-responsive"><table class="table wp3-table"><thead><tr><th>İş türü</th><th>İş alt türü</th><th>Durum</th><th>İşlem</th></tr></thead><tbody>
+    @foreach(var x in Model.WorkSubTypes){<tr data-subtype-row="@x.ParentId"><td>@Model.WorkTypes.FirstOrDefault(t=>t.Id==x.ParentId)?.Name</td><td><strong>@x.Name</strong></td><td><span class="badge @(x.IsActive?"badge-success":"badge-secondary")">@(x.IsActive?"Aktif":"Pasif")</span></td><td class="wp3-acts"><button type="button" class="btn btn-outline-info btn-sm" data-rename-kind="subtypes" data-rename-id="@x.Id" data-rename-name="@x.Name">Düzenle</button><button type="button" class="btn btn-outline-primary btn-sm" data-select-subtype="@x.Id" data-parent-type="@x.ParentId">Tanımlamalara Devam Et</button>
+      <form asp-action="ChangeDefinitionStatus" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="kind" value="subtypes"/><input type="hidden" name="id" value="@x.Id"/><input type="hidden" name="typeId" value="@x.ParentId"/><input type="hidden" name="isActive" value="@(!x.IsActive?"true":"false")"/><button class="wp4-status-btn @(x.IsActive?"on":"off")" type="submit" title="Durumu değiştir" aria-label="@(x.IsActive?"Pasifleştir":"Aktifleştir")"><span class="wp4-status-knob"></span></button></form></td></tr>}
+    @if(!Model.WorkSubTypes.Any()){<tr><td colspan="4" class="text-muted">Henüz alt tür tanımlanmadı.</td></tr>}
+    </tbody></table></div>
+    </div>
+  </div>
+  <div class="wp3-pane" data-pane="routes"><div class="wp3-card"><div class="wp3-card-head"><h2>Alt Türü Organizasyona Bağla</h2><p>Birden fazla birim bağlayabilirsiniz. İlk etkin bağlantı, taleplerin otomatik yönlendirileceği birim olarak belirlenir.</p></div>
+    <form asp-action="AddRoutes" method="post" class="wp4-route-form" id="wp4-route-form">@Html.AntiForgeryToken()
+      <div class="wp4-form-header"><div><label for="wp4-route-subtype">İş Alt Türü</label><select id="wp4-route-subtype" name="WorkSubTypeId" class="form-control wp3-subtype-select" required><option value="">İş alt türü seçiniz</option>@foreach(var x in Model.WorkSubTypes){<option value="@x.Id" data-type="@x.ParentId">@x.Name</option>}</select></div>
+        <div class="wp3-statusinput"><label class="wp4-toggle"><input type="checkbox" name="IsActive" value="true"/><span class="wp4-toggle-track"></span><span>Bağlantıları aktif oluştur</span></label><small>Başlangıç: Pasif</small></div></div>
+      <div class="wp4-tree-toolbar"><label for="wp4-tree-search"><i class="fas fa-search mr-1"></i>Organizasyon ağacında ara</label><input type="search" id="wp4-tree-search" class="form-control" placeholder="Birim adını yazarak filtreleyin..." autocomplete="off"/><button type="button" class="btn btn-outline-primary btn-sm" id="wp4-tree-expand">Tümünü aç</button><button type="button" class="btn btn-outline-primary btn-sm" id="wp4-tree-collapse">Tümünü kapat</button></div>
+      <div id="wp4-organization-tree" class="wp4-organization-tree" role="group" aria-label="Organizasyon ağacı"></div>
+      <div class="wp4-selection-strip"><strong>Seçilen organizasyonlar (<span id="wp4-selected-count">0</span>)</strong><button type="button" id="wp4-clear-units" class="btn btn-link btn-sm">Seçimi temizle</button><div id="wp4-selected-chips" class="wp4-chips"><span class="text-muted">Henüz seçim yapılmadı.</span></div></div>
+      <div id="wp4-selected-fields"></div>
+      <div class="wp4-form-buttons"><button class="btn btn-outline-primary" type="submit" name="next" value="false">Seçilenleri Kaydet</button><button class="btn btn-primary" type="submit" name="next" value="true">Kaydet ve İleri <i class="fas fa-arrow-right ml-1"></i></button></div>
+    </form>
+    <h3 class="wp3-section-title">Bağlı Organizasyonlar</h3><div class="table-responsive"><table class="table wp3-table"><thead><tr><th>Alt tür</th><th>Organizasyon</th><th>Talep yönü</th><th>Durum</th><th>İşlem</th></tr></thead><tbody>
+    @foreach(var r in Model.Routes){<tr data-route-subtype="@r.WorkSubTypeId"><td>@r.SubTypeName</td><td>@r.UnitName</td><td>@(r.IsDefaultForRequests && r.IsActive ? "Otomatik alıcı" : "—")</td><td><span class="badge @(r.IsActive?"badge-success":"badge-secondary")">@(r.IsActive?"Aktif":"Pasif")</span></td><td><form asp-action="ChangeDefinitionStatus" method="post">@Html.AntiForgeryToken()<input type="hidden" name="kind" value="routes"/><input type="hidden" name="id" value="@r.Id"/><input type="hidden" name="subTypeId" value="@r.WorkSubTypeId"/><input type="hidden" name="isActive" value="@(!r.IsActive?"true":"false")"/><button class="wp4-status-btn @(r.IsActive?"on":"off")" type="submit" title="Durumu değiştir" aria-label="@(r.IsActive?"Pasifleştir":"Aktifleştir")"><span class="wp4-status-knob"></span></button></form></td></tr>}
+    @if(!Model.Routes.Any()){<tr><td colspan="5" class="text-muted">Henüz organizasyon bağlantısı yok.</td></tr>}
+    </tbody></table></div>
+    </div></div>
+  <div class="wp3-pane" data-pane="roles"><div class="wp3-card"><div class="wp3-card-head"><h2>Rol ve Yetki Eşleştirme</h2><p>İş alt türünün ilgili organizasyonundaki rol ve işlem iznini eşleştirin. Yetkilerin uygulanması daha sonraki aşamada tamamlanacaktır.</p></div>
+    <a asp-area="Admin" asp-controller="Role" asp-action="Create" class="btn btn-outline-primary btn-sm mb-3">Yeni Rol Tanımlama Ekranı</a>
+    <form asp-action="AddRolePermission" method="post" class="wp3-formgrid">@Html.AntiForgeryToken()
+      <div><label>İş Alt Türü</label><select id="wp-role-subtype" name="WorkSubTypeId" class="form-control wp3-subtype-select" required><option value="">Seçiniz</option>@foreach(var x in Model.WorkSubTypes){<option value="@x.Id" data-type="@x.ParentId">@x.Name</option>}</select></div>
+      <div><label>Organizasyon</label><select id="wp-role-unit" name="UnitId" class="form-control" required><option value="">Önce alt tür seçiniz</option>@foreach(var r in Model.Routes.Where(r=>r.IsActive)){<option value="@r.UnitId" data-subtype="@r.WorkSubTypeId">@r.UnitName</option>}</select></div>
+      <div><label>Rol</label><select id="wp-role-role" name="RoleId" class="form-control" required><option value="">Rol seçiniz</option>@foreach(var r in Model.Roles){<option value="@r.Id" data-unit="@r.UnitId">@r.Name</option>}</select></div>
+      <div><label>İzin</label><select name="PermissionId" class="form-control" required><option value="">Seçiniz</option>@foreach(var p in Model.Permissions){<option value="@p.Id">@p.Name</option>}</select></div>
+      <div class="wp3-statusinput"><label class="wp4-toggle"><input type="checkbox" name="IsActive" value="true"/><span class="wp4-toggle-track"></span><span>Aktif Olarak Eşleştir</span></label></div>
+      <button class="btn btn-primary" type="submit">Eşleştir</button>
+    </form>
+    <div class="table-responsive"><table class="table wp3-table"><thead><tr><th>Alt tür</th><th>Organizasyon</th><th>Rol</th><th>İzin</th><th>Durum</th><th>İşlem</th></tr></thead><tbody>
+      @foreach(var x in Model.RoleAssignments){<tr data-role-subtype="@x.WorkSubTypeId"><td>@x.SubTypeName</td><td>@x.UnitName</td><td>@x.RoleName</td><td>@x.PermissionName</td><td><span class="badge @(x.IsActive?"badge-success":"badge-secondary")">@(x.IsActive?"Aktif":"Pasif")</span></td><td><form asp-action="ChangeRolePermissionStatus" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@x.Id"/><input type="hidden" name="subTypeId" value="@x.WorkSubTypeId"/><input type="hidden" name="isActive" value="@(!x.IsActive?"true":"false")"/><button class="wp4-status-btn @(x.IsActive?"on":"off")" type="submit" title="Durumu değiştir" aria-label="@(x.IsActive?"Pasifleştir":"Aktifleştir")"><span class="wp4-status-knob"></span></button></form></td></tr>}
+      @if(!Model.RoleAssignments.Any()){<tr><td colspan="6" class="text-muted">Henüz rol eşleştirmesi yok.</td></tr>}
+    </tbody></table></div></div></div>
+  <div class="wp3-pane" data-pane="reasons"><div class="wp3-card"><div class="wp3-card-head"><h2>Arıza Sebebi Tanımla</h2><p>İş kapatılırken atanmış personelin seçebileceği nedenleri tanımlayın.</p></div>
+    <form asp-action="AddReason" method="post" class="wp3-formgrid">@Html.AntiForgeryToken()
+      <div><label>İş Alt Türü</label><select class="form-control wp3-subtype-select" name="WorkSubTypeId" required><option value="">Seçiniz</option>@foreach(var x in Model.WorkSubTypes){<option value="@x.Id" data-type="@x.ParentId">@x.Name</option>}</select></div>
+      <div><label>Arıza Sebebi</label><input class="form-control" name="Name" required maxlength="150" placeholder="Ör. Güç kaynağı arızası"/></div>
+      <div class="wp3-statusinput"><label class="wp4-toggle"><input type="checkbox" name="IsActive" value="true"/><span class="wp4-toggle-track"></span><span>Aktif Olarak Oluştur</span></label></div>
+      <div class="wp4-form-buttons"><button class="btn btn-outline-primary" type="submit" name="next" value="false">Sebebi Kaydet</button><button class="btn btn-primary" type="submit" name="next" value="true">Kaydet ve İleri <i class="fas fa-arrow-right ml-1"></i></button></div>
+    </form>
+    <div class="table-responsive"><table class="table wp3-table"><thead><tr><th>Alt tür</th><th>Arıza sebebi</th><th>Durum</th><th>İşlem</th></tr></thead><tbody>
+    @foreach(var x in Model.Reasons){<tr data-reason-subtype="@x.WorkSubTypeId"><td>@x.SubTypeName</td><td>@x.Name</td><td><span class="badge @(x.IsActive?"badge-success":"badge-secondary")">@(x.IsActive?"Aktif":"Pasif")</span></td><td><button type="button" class="btn btn-outline-info btn-sm" data-rename-kind="reasons" data-rename-id="@x.Id" data-rename-name="@x.Name">Düzenle</button><form asp-action="ChangeDefinitionStatus" method="post">@Html.AntiForgeryToken()<input type="hidden" name="kind" value="reasons"/><input type="hidden" name="id" value="@x.Id"/><input type="hidden" name="subTypeId" value="@x.WorkSubTypeId"/><input type="hidden" name="isActive" value="@(!x.IsActive?"true":"false")"/><button class="wp4-status-btn @(x.IsActive?"on":"off")" type="submit" title="Durumu değiştir" aria-label="@(x.IsActive?"Pasifleştir":"Aktifleştir")"><span class="wp4-status-knob"></span></button></form></td></tr>}
+    @if(!Model.Reasons.Any()){<tr><td colspan="4" class="text-muted">Henüz arıza sebebi yok.</td></tr>}
+    </tbody></table></div></div></div>
+  <div class="wp3-pane" data-pane="results"><div class="wp3-card"><div class="wp3-card-head"><h2>Arıza Sonucu Tanımla</h2><p>Seçilen arıza sebebine uygun bir veya daha fazla arıza sonucu ekleyin.</p></div>
+    <form asp-action="AddResult" method="post" class="wp3-formgrid">@Html.AntiForgeryToken()
+      <div><label>Arıza Sebebi</label><select name="WorkFailureReasonId" class="form-control wp3-reason-select" required><option value="">Seçiniz</option>@foreach(var x in Model.Reasons){<option value="@x.Id" data-subtype="@x.WorkSubTypeId">@x.SubTypeName — @x.Name</option>}</select></div>
+      <div><label>Arıza Sonucu</label><input name="Name" class="form-control" required maxlength="200" placeholder="Ör. Güç kaynağı değiştirildi" /></div>
+      <div class="wp3-statusinput"><label class="wp4-toggle"><input type="checkbox" name="IsActive" value="true"/><span class="wp4-toggle-track"></span><span>Aktif Olarak Oluştur</span></label></div>
+      <div class="wp4-form-buttons"><button class="btn btn-outline-primary" type="submit" name="next" value="false">Sonucu Kaydet</button><button class="btn btn-primary" type="submit" name="next" value="true">Kaydet ve İleri <i class="fas fa-arrow-right ml-1"></i></button></div>
+    </form>
+    <div class="table-responsive"><table class="table wp3-table"><thead><tr><th>Arıza sebebi</th><th>Arıza sonucu</th><th>Durum</th><th>İşlem</th></tr></thead><tbody>
+    @foreach(var x in Model.Results){<tr data-result-reason="@x.ReasonId"><td>@x.ReasonName</td><td>@x.Name</td><td><span class="badge @(x.IsActive?"badge-success":"badge-secondary")">@(x.IsActive?"Aktif":"Pasif")</span></td><td><button type="button" class="btn btn-outline-info btn-sm" data-rename-kind="results" data-rename-id="@x.Id" data-rename-name="@x.Name">Düzenle</button><form asp-action="ChangeDefinitionStatus" method="post">@Html.AntiForgeryToken()<input type="hidden" name="kind" value="results"/><input type="hidden" name="id" value="@x.Id"/><input type="hidden" name="isActive" value="@(!x.IsActive?"true":"false")"/><button class="wp4-status-btn @(x.IsActive?"on":"off")" type="submit" title="Durumu değiştir" aria-label="@(x.IsActive?"Pasifleştir":"Aktifleştir")"><span class="wp4-status-knob"></span></button></form></td></tr>}
+    @if(!Model.Results.Any()){<tr><td colspan="4" class="text-muted">Henüz arıza sonucu yok.</td></tr>}
+    </tbody></table></div></div></div>
+  <footer class="wp3-footer"><button type="button" class="btn btn-outline-primary" id="wp3-prev"><i class="fas fa-arrow-left mr-1"></i>Geri</button><span id="wp3-progress">Adım 1 / 6</span><button type="button" class="btn btn-primary" id="wp3-next">İleri <i class="fas fa-arrow-right ml-1"></i></button></footer>
+  </div>
+  <aside class="wp4-basket" aria-label="Seçili parametrelerin özeti">
+    <header class="wp4-basket-head"><i class="fas fa-layer-group"></i><div><strong>Yapılandırma Özeti</strong><small>Seçimleriniz ve düzenleme bağlantıları</small></div></header>
+    <div class="wp4-basket-items">
+      <div class="wp4-basket-item"><span class="wp4-basket-icon"><i class="fas fa-layer-group"></i></span><div><strong>İş Türü</strong><span id="wp4-basket-type">Henüz seçilmedi</span></div><button type="button" class="wp4-edit" data-goto="types" aria-label="İş türünü düzenle"><i class="fas fa-pen"></i></button></div>
+      <div class="wp4-basket-item"><span class="wp4-basket-icon"><i class="fas fa-sitemap"></i></span><div><strong>İş Alt Türü</strong><span id="wp4-basket-subtype">Henüz seçilmedi</span></div><button type="button" class="wp4-edit" data-goto="subtypes" aria-label="Alt türü düzenle"><i class="fas fa-pen"></i></button></div>
+      <div class="wp4-basket-item"><span class="wp4-basket-icon"><i class="fas fa-building"></i></span><div><strong>Organizasyonlar</strong><span id="wp4-basket-routes">0 bağlı birim</span></div><button type="button" class="wp4-edit" data-goto="routes" aria-label="Organizasyonları düzenle"><i class="fas fa-pen"></i></button></div>
+      <div class="wp4-basket-item"><span class="wp4-basket-icon"><i class="fas fa-exclamation-triangle"></i></span><div><strong>Arıza Sebepleri</strong><span id="wp4-basket-reasons">0 tanım</span></div><button type="button" class="wp4-edit" data-goto="reasons" aria-label="Arıza sebeplerini düzenle"><i class="fas fa-pen"></i></button></div>
+      <div class="wp4-basket-item"><span class="wp4-basket-icon"><i class="fas fa-check-circle"></i></span><div><strong>Arıza Sonuçları</strong><span id="wp4-basket-results">0 tanım</span></div><button type="button" class="wp4-edit" data-goto="results" aria-label="Arıza sonuçlarını düzenle"><i class="fas fa-pen"></i></button></div>
+      <div class="wp4-basket-item"><span class="wp4-basket-icon"><i class="fas fa-user-shield"></i></span><div><strong>Rol ve Yetki</strong><span id="wp4-basket-roles">0 eşleştirme</span></div><button type="button" class="wp4-edit" data-goto="roles" aria-label="Rolleri düzenle"><i class="fas fa-pen"></i></button></div>
+    </div>
+    <div class="wp4-basket-info"><i class="fas fa-info-circle mr-1"></i>Her adım ayrı kaydedilir. Özetteki düzenle bağlantılarıyla önceki adımlara dönebilirsiniz.</div>
+  </aside></div>
+  <div class="modal fade" id="wp4-rename-modal" tabindex="-1" role="dialog" aria-labelledby="wp4-rename-label" aria-hidden="true"><div class="modal-dialog modal-dialog-centered" role="document"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="wp4-rename-label">Tanımı Düzenle</h5><button type="button" class="close" data-dismiss="modal" aria-label="Kapat"><span aria-hidden="true">&times;</span></button></div><div class="modal-body"><label for="wp4-rename-name">Yeni ad</label><input type="text" id="wp4-rename-name" class="form-control" maxlength="200" required form="wp4-rename-form"/></div><div class="modal-footer"><button class="btn btn-outline-secondary" data-dismiss="modal" type="button">Vazgeç</button><button class="btn btn-primary" type="button" id="wp4-save-rename">Değişiklikleri Kaydet</button></div></div></div></div>
+  <form id="wp4-rename-form" asp-action="RenameDefinition" method="post" hidden>@Html.AntiForgeryToken()
+    <input name="Kind"/><input name="Id"/><input name="Name"/><input name="TypeId"/><input name="SubTypeId"/><input name="ReasonId"/>
+  </form>
+  <script type="application/json" id="wp3-data">@Html.Raw(JsonSerializer.Serialize(new { units = Model.Units.Select(u => new { id = u.Id, name = u.Name, parentId = u.ParentId }), types = Model.WorkTypes.Select(t=>new {id=t.Id,name=t.Name,isActive=t.IsActive}), subtypes = Model.WorkSubTypes.Select(t=>new {id=t.Id,name=t.Name,typeId=t.ParentId,isActive=t.IsActive}), reasons= Model.Reasons.Select(r=>new {id=r.Id,name=r.Name,subTypeId=r.WorkSubTypeId,isActive=r.IsActive}), routes = Model.Routes.Select(r=>new {id=r.Id,subTypeId=r.WorkSubTypeId,unitId=r.UnitId,isActive=r.IsActive}), results=Model.Results.Select(r=>new {id=r.Id,reasonId=r.ReasonId,name=r.Name,isActive=r.IsActive}), roles=Model.RoleAssignments.Select(r=>new {id=r.Id,subTypeId=r.WorkSubTypeId,unitId=r.UnitId,isActive=r.IsActive}) }))</script>
+</div>
+@section Scripts { <script src="~/js/work-parameters.js" asp-append-version="true"></script> }

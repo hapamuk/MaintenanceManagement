@@ -1,0 +1,25 @@
+@model MaintenanceManagement.Application.DTOs.WorkParameters.WorkParameterIndexVm
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "İş Emri Parametreleri";
+}
+@section Styles { <link rel="stylesheet" href="~/css/work-parameters-v5.css" asp-append-version="true" /> }
+<div class="container-fluid wp5-page">
+    @await Html.PartialAsync("_Nav", Model)
+<section class="wp5-card"><div class="wp5-card-head"><div><h3>İş Türü Tanımları</h3><p>Yeni iş türleri başlangıçta pasif oluşturulur. Alt türleri daha sonra ekleyebilirsiniz.</p></div></div>
+<form asp-action="CreateType" method="post" class="wp5-create">@Html.AntiForgeryToken()
+<div><label>İş Türü Adı</label><input class="form-control" name="Name" maxlength="150" required placeholder="Ör. Donanım Arızası" /></div>
+<label class="wp5-check"><input type="checkbox" name="IsActive" value="true"/> Oluştururken aktif yap</label><button class="btn btn-primary" type="submit"><i class="fas fa-plus mr-1"></i> İş Türü Ekle</button></form>
+<div class="table-responsive"><table class="table wp5-table"><thead><tr><th>İş Türü</th><th>Alt Tür Sayısı</th><th>Durum</th><th>Adını Düzenle</th><th>Aktif / Pasif</th><th>İşlem</th></tr></thead><tbody>
+@foreach(var item in Model.WorkTypes){<tr><td><strong>@item.Name</strong></td><td>@Model.WorkSubTypes.Count(x=>x.ParentId==item.Id)</td><td><span class="wp5-state @(item.IsActive ? "yes" : "no")">@(item.IsActive ? "Aktif" : "Pasif")</span></td><td><form asp-action="Rename" method="post" class="wp5-rename">@Html.AntiForgeryToken()
+<input type="hidden" name="Kind" value="types"/><input type="hidden" name="Id" value="@item.Id"/><input type="hidden" name="returnPage" value="Types"/>
+<input type="hidden" name="TypeId" value="0"/><input type="hidden" name="SubTypeId" value="0"/><input type="hidden" name="ReasonId" value="0"/>
+<input name="Name" value="@item.Name" maxlength="200" required class="form-control form-control-sm" aria-label="Tanımı düzenle"/>
+<button type="submit" class="btn btn-sm btn-outline-primary" title="Değişikliği kaydet"><i class="fas fa-save"></i></button></form></td><td><form asp-action="Status" method="post" class="wp5-inline">@Html.AntiForgeryToken()
+<input type="hidden" name="kind" value="types"/><input type="hidden" name="id" value="@item.Id"/><input type="hidden" name="returnPage" value="Types"/>
+<input type="hidden" name="typeId" value="0"/><input type="hidden" name="subTypeId" value="0"/><input type="hidden" name="reasonId" value="0"/>
+<input type="hidden" name="isActive" value="@(!item.IsActive ? "true" : "false")"/>
+<button type="submit" class="wp5-toggle @(item.IsActive ? "is-on" : "")" aria-label="Durum değiştir" title="@(item.IsActive ? "Pasifleştir" : "Aktifleştir")"><span></span></button>
+</form></td><td><a class="btn btn-sm btn-outline-primary" asp-action="SubTypes" asp-route-typeId="@item.Id">Alt Türleri Yönet <i class="fas fa-arrow-right"></i></a></td></tr>}
+</tbody></table></div></section></div>
+@section Scripts { <script src="~/js/work-parameters-v5.js" asp-append-version="true"></script> }

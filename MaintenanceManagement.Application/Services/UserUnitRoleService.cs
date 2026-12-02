@@ -154,8 +154,9 @@ namespace MaintenanceManagement.Application.Services
         #region GetByUnitId
 
         /// <summary>
-        /// Belirtilen birimdeki rollere ait
-        /// kullanıcı atamalarını getirir.
+        /// Organizasyon bazında atama sorgusu (eski sözleşme).
+        /// NOT: Mevcut UserUnitRole modelinde UnitId olmadığı için
+        /// repository tarafı global rol modeline ayrıca uyarlanmalıdır.
         /// </summary>
         public async Task<IReadOnlyList<ResultUserUnitRoleDto>>
             GetByUnitIdAsync(
@@ -206,6 +207,7 @@ namespace MaintenanceManagement.Application.Services
 
         /// <summary>
         /// Kullanıcı ve rol ikilisine ait atamayı getirir.
+        /// Mevcut şemada aynı kullanıcıya aynı rol bir kez atanabilir.
         /// </summary>
         public async Task<GetByIdUserUnitRoleDto?>
             GetByUserAndRoleAsync(
@@ -252,8 +254,8 @@ namespace MaintenanceManagement.Application.Services
             ValidateId(dto.UserId, "Kullanıcı");
             ValidateId(dto.RoleId, "Rol");
 
-            // Kullanıcı, rol ve rolün organizasyon
-            // birimi geçerli ve aktif olmalıdır.
+            // Kullanıcı ve rol aktif olmalıdır.
+            // Global rolün kendisinde organizasyon zorunluluğu yoktur.
             await ValidateAssignmentRelationsAsync(
                 dto.UserId,
                 dto.RoleId,
@@ -395,8 +397,7 @@ namespace MaintenanceManagement.Application.Services
             }
 
             // Pasif kayıt yeniden aktif yapılırken
-            // ilişkili kullanıcı, rol ve birim
-            // tekrar doğrulanmalıdır.
+            // ilişkili kullanıcı ve rol yeniden doğrulanmalıdır.
             if (isActive)
             {
                 await ValidateAssignmentRelationsAsync(
@@ -523,8 +524,8 @@ namespace MaintenanceManagement.Application.Services
         }
 
         /// <summary>
-        /// Kullanıcı, rol ve rolün bağlı olduğu birimin
-        /// mevcut ve aktif olduğunu doğrular.
+        /// Kullanıcı ve rolün mevcut ve aktif olduğunu doğrular.
+        /// Global roller organizasyona bağlı değildir.
         /// </summary>
         private async Task ValidateAssignmentRelationsAsync(
             int userId,
@@ -572,31 +573,14 @@ namespace MaintenanceManagement.Application.Services
             }
 
             #endregion
-
-            #region Unit Validation
-
-            // UserUnitRole üzerinde UnitId bulunmaz.
-            // Organizasyon birimi Role.UnitId üzerinden alınır.
-            var unit = await _unitRepository
-                .GetByIdAsync(
-                    role.UnitId,
-                    cancellationToken);
-
-            if (unit == null)
-            {
-                throw new InvalidOperationException(
-                    "Rolün bağlı olduğu organizasyon " +
-                    "birimi bulunamadı.");
-            }
-
-            if (!unit.IsActive)
-            {
-                throw new InvalidOperationException(
-                    "Pasif organizasyon birimine bağlı " +
-                    "rol kullanıcıya atanamaz.");
-            }
-
-            #endregion
+            // Global rol modelinde Role.UnitId zorunlu değildir.
+            // Kullanıcıya rol atarken Role.UnitId üzerinden birim
+            // doğrulaması yapmak yanlıştır. Bu kontrol kaldırıldı.
+            //
+            // UYARI: Mevcut UserUnitRole entity'sinde UnitId bulunmuyor.
+            // Birime özel rol ataması için ayrıca UserUnitRole.UnitId
+            // veri modeli / repository / DTO / migration uyarlaması gerekir.
+            // Bu servis henüz organizasyon bazında yetki VERMEZ.
         }
 
         #endregion

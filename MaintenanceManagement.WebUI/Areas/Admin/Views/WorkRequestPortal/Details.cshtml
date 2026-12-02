@@ -1,0 +1,70 @@
+@using MaintenanceManagement.Application.DTOs.WorkRequests
+@using System.Collections.Generic
+@model PortalRequestDetails
+@{
+    ViewData["Title"] = "İş Talebi Detayı";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var attachmentList = ViewBag.Attachments as List<MaintenanceManagement.WebUI.Areas.Admin.Controllers.WorkRequestPortalController.StoredAttachment>;
+    var displayStatus = PortalRequestStatusDisplay.Label(Model.Item.Status, Model.Item.IsSubmitted);
+    var statusCss = PortalRequestStatusDisplay.CssClass(Model.Item.Status, Model.Item.IsSubmitted);
+}
+@section Styles { <link rel="stylesheet" href="~/css/work-request-portal.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/work-request-status-v14.css" asp-append-version="true" /> }
+<div class="wrp wrp-details-wrap container-fluid py-3" id="wrp-details">
+    <div class="wrp-breadcrumb mb-3"><i class="fas fa-home"></i> İş Talepleri &nbsp;›&nbsp; Taleplerim &nbsp;›&nbsp; İş Talebi Detayı</div>
+    <div class="wrp-detail-hero">
+        <span class="wrp-detail-hero-icon"><i class="fas fa-clipboard-check"></i></span>
+        <div><h1>İş Talebi @Model.Item.Number</h1><p>@(string.IsNullOrWhiteSpace(Model.Item.TypeName) ? "İş Talebi" : Model.Item.TypeName) · @Model.Item.SubTypeName · @Model.Item.UnitName</p></div>
+        <span class="wrp-detail-pill @statusCss"><i class="far fa-clock mr-1"></i> @displayStatus</span>
+    </div>
+    <div class="row">
+        <div class="col-xl-8">
+            <div class="wrp-detail-panel">
+                <div class="wrp-detail-panel-header"><i class="fas fa-clipboard-list"></i><h2>Talep Bilgileri</h2></div>
+                <div class="wrp-detail-panel-body">
+                    <div class="wrp-detail-line"><span class="field"><i class="fas fa-tools"></i> İş Türü</span><span class="value">@(string.IsNullOrWhiteSpace(Model.Item.TypeName) ? "Belirtilmedi" : Model.Item.TypeName)</span></div>
+                    <div class="wrp-detail-line"><span class="field"><i class="fas fa-sitemap"></i> Organizasyon</span><span class="value">@Model.Item.UnitName</span></div>
+                    <div class="wrp-detail-line"><span class="field"><i class="fas fa-tools"></i> İş Alt Türü</span><span class="value">@Model.Item.SubTypeName</span></div>
+                    <div class="wrp-detail-line"><span class="field"><i class="fas fa-user"></i> Talep Sahibi</span><span class="value">@Model.RequesterName</span></div>
+                    <div class="wrp-detail-line"><span class="field"><i class="fas fa-map-marker-alt"></i> Konum</span><span class="value">@(Model.LocationName ?? "Belirtilmedi")</span></div>
+                    @if (Model.Latitude.HasValue && Model.Longitude.HasValue)
+                    {
+                        <div class="wrp-detail-line"><span class="field"><i class="fas fa-map-marked-alt"></i> Harita Koordinatları</span><span class="value">@Model.Latitude, @Model.Longitude @Model.LocationDescription</span></div>
+                        <div class="mb-3"><a class="btn btn-sm btn-outline-primary" rel="noopener noreferrer" target="_blank" href="@($"https://www.openstreetmap.org/?mlat={Model.Latitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}&mlon={Model.Longitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}#map=17/{Model.Latitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}/{Model.Longitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}")"><i class="fas fa-map mr-1"></i> Haritada Gör</a></div>
+                    }
+                    <div class="wrp-detail-line"><span class="field"><i class="fas fa-desktop"></i> Demirbaş / Varlık</span><span class="value">@(Model.AssetName ?? "Seçilmedi")</span></div>
+                    <h5 class="wrp-detail-section-title"><i class="fas fa-align-left text-primary mr-2"></i>Açıklama</h5>
+                    <div class="wrp-detail-desc">@Model.Description</div>
+                    <h5 class="wrp-detail-section-title"><i class="fas fa-paperclip text-primary mr-2"></i>Ek Dosyalar (@(attachmentList?.Count ?? 0))</h5>
+                    @if (attachmentList != null && attachmentList.Count > 0)
+                    {
+                        foreach (var attachment in attachmentList)
+                        {
+                            var pdf = attachment.ContentType == "application/pdf";
+                            <div class="wrp-file-row"><i class="@(pdf ? "fas fa-file-pdf text-danger" : "fas fa-file-image text-primary")"></i>
+                                <div class="wrp-file-info"><strong>@attachment.OriginalName</strong><small>@(Math.Round((double)attachment.Size / 1048576,2)) MB</small></div>
+                                <a class="btn btn-sm btn-outline-primary" asp-area="Admin" asp-controller="WorkRequestPortal" asp-action="Attachment" asp-route-id="@Model.Item.Id" asp-route-name="@attachment.StoredName"><i class="fas fa-download mr-1"></i> İndir</a>
+                            </div>
+                        }
+                    }
+                    else { <p class="text-muted">Bu talebe eklenmiş dosya bulunmuyor.</p> }
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4">
+            <div class="wrp-detail-panel">
+                <div class="wrp-detail-panel-header"><i class="fas fa-history"></i><h2>Süreç Hareketleri</h2></div>
+                <div class="wrp-detail-panel-body">
+                    <div class="wrp-detail-timeline">
+                        @foreach (var entry in Model.Timeline)
+                        {
+                            <div class="wrp-detail-event"><strong>@entry.Label</strong><small><i class="far fa-calendar-alt mr-1"></i>@entry.Date.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small><p>@entry.Description</p></div>
+                        }
+                    </div>
+                    <div class="wrp-note"><i class="fas fa-info-circle"></i> İşlem geçmişi kayda alınan hareketler üzerinden gösterilir. Karşı birimin değerlendirme ve iş emri işlemleri tamamlandığında bu bölüm genişletilecektir.</div>
+                </div>
+            </div>
+            <div class="wrp-detail-panel"><div class="wrp-detail-panel-header"><i class="fas fa-info-circle"></i><h2>Talep Durumu</h2></div><div class="wrp-detail-panel-body"><span class="wrp-status-pill @statusCss">@displayStatus</span><p class="wrp-muted mt-2 mb-0">Talebinizin güncel durumunu Taleplerim ekranından takip edebilirsiniz.</p></div></div>
+        </div>
+    </div>
+    <div class="wrp-detail-foot"><a class="btn btn-outline-primary" asp-area="Admin" asp-controller="WorkRequestPortal" asp-action="Mine"><i class="fas fa-arrow-left mr-2"></i> Taleplerim</a><a class="btn btn-primary" asp-area="Admin" asp-controller="WorkRequestPortal" asp-action="Create"><i class="fas fa-plus-circle mr-2"></i> Yeni İş Talebi</a></div>
+</div>

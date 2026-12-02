@@ -1,0 +1,19 @@
+/* V10: sadece İş Alt Türü havuzu, mevcut premium tema korunur. */
+.wts10-card{border:1px solid #d8e5fc;border-radius:16px;padding:20px;margin-bottom:24px;background:linear-gradient(160deg,#f9fbff,#eef5ff)}
+.wts10-head h4{font-size:1.06rem;font-weight:800;color:#122d63;margin:0 0 6px}
+.wts10-head p,.wts10-note{color:#5a7199;font-size:.84rem}
+.wts10-type-form{max-width:570px;margin:18px 0}
+.wts10-type-form label{font-weight:700;color:#20416e}
+.wts10-columns{display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);gap:13px;align-items:center}
+.wts10-pool{background:#fff;border:1px solid #cfddf6;border-radius:13px;padding:15px;min-width:0;box-shadow:0 5px 14px rgba(23,63,150,.04)}
+.wts10-pool-title{color:#17386f;font-weight:800;display:flex;justify-content:space-between;margin-bottom:10px}
+.wts10-pool-title span{background:#e3edff;border-radius:20px;padding:2px 10px}
+.wts10-search{margin-bottom:8px}
+.wts10-select{height:225px!important;min-height:200px;padding:5px}
+.wts10-select option{padding:9px;border-bottom:1px solid #edf2fc;white-space:normal}
+.wts10-select option:disabled{background:#f4f6f9;color:#8390a4}
+.wts10-button{margin-top:10px;width:100%;min-height:39px}
+.wts10-center{display:flex;justify-content:center;color:#3970d5}
+.wts10-note{margin-top:12px}
+.wts10-divider{margin:16px 0;color:#375a93;font-weight:700;border-top:1px solid #dae5f7;padding-top:14px}
+@media(max-width:800px){.wts10-columns{grid-template-columns:1fr}.wts10-center{transform:rotate(90deg)}}

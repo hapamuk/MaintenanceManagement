@@ -1,0 +1,78 @@
+@model MaintenanceManagement.Application.DTOs.WorkParameters.WorkAccessOrgVm
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Organizasyon – İş Alt Türü Eşleştirme";
+    var data = Model.Parameters;
+    var unitId = Model.SelectedUnitId;
+    var unit = data.Units.FirstOrDefault(x => x.Id == unitId);
+    var eligibleTypes = data.WorkTypes.Where(x => x.IsActive).Select(x => x.Id).ToHashSet();
+    var subTypes = data.WorkSubTypes.Where(x => x.IsActive && x.ParentId.HasValue && eligibleTypes.Contains(x.ParentId.Value)).OrderBy(x => x.Name).ToList();
+    var assignedIds = data.Routes.Where(x => x.UnitId == unitId && x.IsActive).Select(x => x.WorkSubTypeId).ToHashSet();
+    var available = subTypes.Where(x => !assignedIds.Contains(x.Id)).ToList();
+    var assigned = subTypes.Where(x => assignedIds.Contains(x.Id)).ToList();
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/work-parameters-v5.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/work-access-v7.css" asp-append-version="true" />
+}
+<div class="container-fluid wp5-page wa7-page">
+    @await Html.PartialAsync("_Nav", data)
+    <section class="wp5-card">
+        <div class="wp5-card-head"><div>
+            <h3><i class="fas fa-sitemap mr-2"></i> Organizasyon – İş Alt Türü Eşleştirme</h3>
+            <p>Üstteki organizasyon ağacından birim seçin. Alt havuzlarda birimin <strong>alabileceği iş alt türlerini</strong> yönetin.</p>
+        </div></div>
+        <div class="wa7-tree-head"><strong>Organizasyon Ağacı <small id="wa7-unit-count" class="text-muted ml-2">(@data.Units.Count birim geldi)</small></strong><input type="search" id="wa7-org-filter" class="form-control" placeholder="Birim ara..." aria-label="Organizasyon ara" /></div>
+        <div id="wa7-org-tree" class="wa7-tree" data-url="@Url.Action("Organizations", "WorkParameterManagement", new { area = "Admin" })" data-selected="@unitId" aria-label="Birim seçimi"></div>
+        <script type="application/json" id="wa7-org-json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(data.Units.Select(x => new { id = x.Id, name = x.Name, parentId = x.ParentId })))</script>
+        <div class="wa7-current">Seçili organizasyon: <strong>@(unit?.Name ?? "Henüz seçilmedi")</strong></div>
+
+        @if (unitId > 0)
+        {
+            <div class="wa7-transfer" data-transfer-group="organizations">
+                <form id="wa7-org-add" asp-action="MoveOrganizations" asp-controller="WorkParameterManagement" asp-area="Admin" method="post" class="wa7-pool">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="unitId" value="@unitId" />
+                    <input type="hidden" name="assign" value="true" />
+                    <h5>Atanmamış İş Alt Türleri <span>@available.Count</span></h5>
+                    <input type="search" class="form-control wa7-search" data-for="wa7-org-available" placeholder="İş alt türü ara..." />
+                    <select id="wa7-org-available" name="subTypeIds" class="wa7-select" multiple size="12" aria-label="Atanmamış iş alt türleri">
+                        @foreach (var sub in available)
+                        {
+                            var workType = data.WorkTypes.FirstOrDefault(x => x.Id == sub.ParentId)?.Name ?? "";
+                            <option value="@sub.Id">@workType / @sub.Name</option>
+                        }
+                    </select>
+                    <small>Birden çok seçim için Ctrl veya Shift kullanabilirsiniz.</small>
+                </form>
+                <div class="wa7-arrows">
+                    <button type="submit" form="wa7-org-add" class="btn btn-primary" title="Seçilenleri organizasyona ekle" aria-label="Organizasyona ekle"><i class="fas fa-arrow-right"></i></button>
+                    <button type="submit" form="wa7-org-remove" class="btn btn-outline-danger" title="Seçilenleri organizasyondan kaldır" aria-label="Organizasyondan kaldır"><i class="fas fa-arrow-left"></i></button>
+                    <small>Oklar seçimleri anında kaydeder</small>
+                </div>
+                <form id="wa7-org-remove" asp-action="MoveOrganizations" asp-controller="WorkParameterManagement" asp-area="Admin" method="post" class="wa7-pool">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="unitId" value="@unitId" />
+                    <input type="hidden" name="assign" value="false" />
+                    <h5>Organizasyona Atanmış İş Alt Türleri <span>@assigned.Count</span></h5>
+                    <input type="search" class="form-control wa7-search" data-for="wa7-org-assigned" placeholder="Atanmış iş alt türlerinde ara..." />
+                    <select id="wa7-org-assigned" name="subTypeIds" class="wa7-select" multiple size="12" aria-label="Organizasyona atanmış iş alt türleri">
+                        @foreach (var sub in assigned)
+                        {
+                            var workType = data.WorkTypes.FirstOrDefault(x => x.Id == sub.ParentId)?.Name ?? "";
+                            <option value="@sub.Id">@workType / @sub.Name</option>
+                        }
+                    </select>
+                    <small>Kaldırılan kayıtlar silinmez; pasifleştirilir.</small>
+                </form>
+            </div>
+        }
+        else
+        {
+            <p class="wa7-empty">İş alt türlerini yönetmek için yukarıdaki ağaçtan bir organizasyon seçin.</p>
+        }
+    </section>
+</div>
+@section Scripts {
+    <script src="~/js/work-access-v7.js" asp-append-version="true"></script>
+}

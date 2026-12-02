@@ -1,0 +1,17 @@
+@model MaintenanceManagement.Application.DTOs.GlobalRoles.SaveGlobalRoleDto
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = Model.Id==0 ? "Yeni Rol Tanımla" : "Rol Düzenle";
+}
+<div class="container-fluid"><div class="card shadow-sm"><div class="card-header py-3"><h5 class="m-0 text-primary">@ViewData["Title"]</h5></div>
+<div class="card-body">
+<form asp-area="Admin" asp-controller="GlobalRoles" asp-action="Save" method="post">
+ @Html.AntiForgeryToken()<input asp-for="Id" type="hidden"/>
+ <div asp-validation-summary="All" class="text-danger"></div>
+ <div class="form-group"><label asp-for="Name">Rol Adı</label><input asp-for="Name" class="form-control" placeholder="Örn. Şef, Talep Kullanıcısı"/><span asp-validation-for="Name" class="text-danger"></span></div>
+ <div class="form-group"><label>Rol Kodu</label><input class="form-control" value="@(Model.Id==0?"Kaydedildiğinde otomatik üretilir":"Değiştirilemez")" readonly disabled/><small class="text-muted">Kod, veritabanının verdiği benzersiz kimlik numarası temel alınarak otomatik oluşturulur.</small></div>
+ <div class="form-group"><label asp-for="Description">Açıklama</label><textarea asp-for="Description" class="form-control" rows="3" placeholder="Rolün kullanım amacını yazınız"></textarea></div>
+ <div class="custom-control custom-switch mb-4"><input asp-for="IsActive" class="custom-control-input"/><label asp-for="IsActive" class="custom-control-label">Rol aktif olsun</label></div>
+ <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Kaydet</button>
+ <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+</form></div></div></div>

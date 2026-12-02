@@ -15,9 +15,10 @@ namespace MaintenanceManagement.WebUI.Areas.Admin.Controllers
         public AssetsController(IAssetCatalogService catalog) => _catalog = catalog;
 
         [HttpGet]
-        public async Task<IActionResult> Index([FromQuery] AssetListFilter filter, CancellationToken ct)
+        public async Task<IActionResult> Index([FromQuery] AssetListFilter filter, [FromQuery] bool picker, CancellationToken ct)
         {
             var vm = await _catalog.GetListAsync(filter, ct);
+            ViewData["AssetSelectionMode"] = picker;
             return View(vm);
         }
 

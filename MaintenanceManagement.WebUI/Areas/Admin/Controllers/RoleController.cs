@@ -1,312 +1,112 @@
-﻿using MaintenanceManagement.Application.DTOS.RoleDtos;
+using MaintenanceManagement.Application.DTOS.RoleDtos;
 using MaintenanceManagement.Application.Interfaces.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace MaintenanceManagement.WebUI.Areas.Admin.Controllers
 {
     [Area("Admin")]
+    [Authorize]
     public class RoleController : Controller
     {
         private readonly IRoleService _roleService;
-        private readonly IUnitService _unitService;
         private readonly ILogger<RoleController> _logger;
 
-        public RoleController(
-            IRoleService roleService,
-            IUnitService unitService,
-            ILogger<RoleController> logger)
+        public RoleController(IRoleService roleService, ILogger<RoleController> logger)
         {
             _roleService = roleService;
-            _unitService = unitService;
             _logger = logger;
         }
 
-        // =====================================
-        // ROL LİSTESİ
-        // =====================================
+        [HttpGet]
+        public async Task<IActionResult> Index(CancellationToken ct) =>
+            View(await _roleService.GetAllAsync(ct));
 
         [HttpGet]
-        public async Task<IActionResult> Index(
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> Details(int id, CancellationToken ct)
         {
-            var roles = await _roleService
-                .GetAllAsync(cancellationToken);
-
-            return View(roles);
+            if (id <= 0) return BadRequest();
+            var role = await _roleService.GetByIdAsync(id, ct);
+            return role == null ? NotFound() : View(role);
         }
-
-        // =====================================
-        // ROL DETAYI
-        // =====================================
 
         [HttpGet]
-        public async Task<IActionResult> Details(
-            int id,
-            CancellationToken cancellationToken)
+        public IActionResult Create() => View(new CreateRoleDto());
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(CreateRoleDto model, CancellationToken ct)
         {
-            if (id <= 0)
-                return BadRequest();
-
-            var role = await _roleService
-                .GetByIdAsync(id, cancellationToken);
-
-            if (role == null)
-                return NotFound();
-
-            return View(role);
-        }
-
-        // =====================================
-        // YENİ ROL - GET
-        // =====================================
-
-        [HttpGet]
-        public async Task<IActionResult> Create(
-            CancellationToken cancellationToken)
-        {
-            await LoadUnitOptionsAsync(
-                null, cancellationToken);
-
-            return View(new CreateRoleDto());
-        }
-
-        // =====================================
-        // YENİ ROL - POST
-        // =====================================
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(
-            CreateRoleDto model,
-            CancellationToken cancellationToken)
-        {
-            if (model.UnitId <= 0)
-            {
-                ModelState.AddModelError(
-                    nameof(model.UnitId),
-                    "Lütfen birim seçiniz.");
-            }
-
-            if (!ModelState.IsValid)
-            {
-                await LoadUnitOptionsAsync(
-                    model.UnitId, cancellationToken);
-
-                return View(model);
-            }
-
+            // Hiçbir zaman formdan gelen Code / UnitId kullanılmaz.
+            model.Code = null;
+            model.UnitId = null;
+            ModelState.Remove(nameof(model.Code));
+            ModelState.Remove(nameof(model.UnitId));
+            if (!ModelState.IsValid) return View(model);
             try
             {
-                int roleId = await _roleService
-                    .CreateAsync(model, cancellationToken);
-
-                TempData["Success"] =
-                    "Rol başarıyla oluşturuldu.";
-
-                return RedirectToAction(
-                    nameof(Details),
-                    new { id = roleId });
+                var id = await _roleService.CreateAsync(model, ct);
+                TempData["Success"] = "Rol başarıyla oluşturuldu.";
+                return RedirectToAction(nameof(Index));
             }
-            catch (ArgumentException ex)
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
             {
-                ModelState.AddModelError(
-                    string.Empty, ex.Message);
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View(model);
             }
-            catch (InvalidOperationException ex)
-            {
-                ModelState.AddModelError(
-                    string.Empty, ex.Message);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(
-                    ex, "Rol oluşturulamadı.");
-
-                ModelState.AddModelError(
-                    string.Empty,
-                    "Rol oluşturulurken hata oluştu.");
-            }
-
-            await LoadUnitOptionsAsync(
-                model.UnitId, cancellationToken);
-
-            return View(model);
         }
 
-        // =====================================
-        // ROL GÜNCELLE - GET
-        // =====================================
-
         [HttpGet]
-        public async Task<IActionResult> Edit(
-            int id,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> Edit(int id, CancellationToken ct)
         {
-            if (id <= 0)
-                return BadRequest();
-
-            var role = await _roleService
-                .GetByIdAsync(id, cancellationToken);
-
-            if (role == null)
-                return NotFound();
-
-            var model = new UpdateRoleDto
+            if (id <= 0) return BadRequest();
+            var role = await _roleService.GetByIdAsync(id, ct);
+            if (role == null) return NotFound();
+            return View(new UpdateRoleDto
             {
                 Id = role.Id,
-                UnitId = role.UnitId,
                 Name = role.Name,
                 Code = role.Code,
-                Description = role.Description
-            };
-
-            await LoadUnitOptionsAsync(
-                model.UnitId, cancellationToken);
-
-            return View(model);
+                Description = role.Description,
+                IsActive = role.IsActive
+            });
         }
 
-        // =====================================
-        // ROL GÜNCELLE - POST
-        // =====================================
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(
-            int id,
-            UpdateRoleDto model,
-            CancellationToken cancellationToken)
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, UpdateRoleDto model, CancellationToken ct)
         {
-            if (id <= 0 || id != model.Id)
-                return BadRequest();
-
-            if (!ModelState.IsValid)
+            if (id <= 0 || id != model.Id) return BadRequest();
+            model.Code = null;
+            model.UnitId = null;
+            ModelState.Remove(nameof(model.Code));
+            ModelState.Remove(nameof(model.UnitId));
+            if (!ModelState.IsValid) return View(model);
+            try
             {
-                await LoadUnitOptionsAsync(
-                    model.UnitId, cancellationToken);
-
+                if (!await _roleService.UpdateAsync(model, ct)) return NotFound();
+                TempData["Success"] = "Rol başarıyla güncellendi.";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
                 return View(model);
             }
-
-            try
-            {
-                bool updated = await _roleService
-                    .UpdateAsync(model, cancellationToken);
-
-                if (!updated)
-                    return NotFound();
-
-                TempData["Success"] =
-                    "Rol başarıyla güncellendi.";
-
-                return RedirectToAction(
-                    nameof(Details),
-                    new { id = model.Id });
-            }
-            catch (ArgumentException ex)
-            {
-                ModelState.AddModelError(
-                    string.Empty, ex.Message);
-            }
-            catch (InvalidOperationException ex)
-            {
-                ModelState.AddModelError(
-                    string.Empty, ex.Message);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(
-                    ex,
-                    "Rol güncellenemedi. Id: {RoleId}",
-                    id);
-
-                ModelState.AddModelError(
-                    string.Empty,
-                    "Güncelleme sırasında hata oluştu.");
-            }
-
-            await LoadUnitOptionsAsync(
-                model.UnitId, cancellationToken);
-
-            return View(model);
         }
 
-        // =====================================
-        // AKTİF / PASİF
-        // =====================================
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ChangeStatus(
-            int id,
-            bool isActive,
-            CancellationToken cancellationToken)
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChangeStatus(int id, bool isActive, CancellationToken ct)
         {
-            if (id <= 0)
-                return BadRequest();
-
             try
             {
-                bool changed = await _roleService
-                    .ChangeStatusAsync(
-                        id, isActive, cancellationToken);
-
-                if (changed)
-                {
-                    TempData["Success"] = isActive
-                        ? "Rol aktifleştirildi."
-                        : "Rol pasifleştirildi.";
-                }
-                else
-                {
-                    TempData["Error"] =
-                        "Rol bulunamadı veya durum değiştirilemedi.";
-                }
-            }
-            catch (InvalidOperationException ex)
-            {
-                TempData["Error"] = ex.Message;
+                var ok = await _roleService.ChangeStatusAsync(id, isActive, ct);
+                TempData[ok ? "Success" : "Error"] = ok ? "Rol durumu güncellendi." : "Rol bulunamadı.";
             }
             catch (Exception ex)
             {
-                _logger.LogError(
-                    ex,
-                    "Rol durumu değiştirilemedi. Id: {RoleId}",
-                    id);
-
-                TempData["Error"] =
-                    "İşlem sırasında hata oluştu.";
+                _logger.LogError(ex, "Rol durumu değiştirilemedi: {RoleId}", id);
+                TempData["Error"] = "İşlem gerçekleştirilemedi.";
             }
-
             return RedirectToAction(nameof(Index));
-        }
-
-        // =====================================
-        // BİRİM SEÇİM LİSTESİ
-        // =====================================
-
-        private async Task LoadUnitOptionsAsync(
-            int? selectedUnitId,
-            CancellationToken cancellationToken)
-        {
-            var units = await _unitService
-                .GetAllAsync(cancellationToken);
-
-            ViewBag.UnitOptions = units
-                .Where(x =>
-                    x.IsActive ||
-                    x.Id == selectedUnitId)
-                .OrderBy(x => x.Name)
-                .Select(x => new SelectListItem
-                {
-                    Value = x.Id.ToString(),
-                    Text = $"{x.Name} ({x.Code})",
-                    Selected = x.Id == selectedUnitId
-                })
-                .ToList();
         }
     }
 }
-    
-

@@ -1,0 +1,38 @@
+.wp51-page .wp51-note{padding:.9rem 1rem;margin:1rem 0;background:#eaf4ff;border:1px solid #bcd8ff;color:#174778;border-radius:.7rem;font-size:.85rem}
+.wp51-page .wp51-helper{font-size:.75rem;color:#657e9e}
+.wp51-page .wp51-muted{color:#68809e;font-size:.82rem;padding:.65rem .3rem;margin:0}
+.wp51-page .wp51-box-title{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}
+.wp51-page .wp51-box-title h4{margin-bottom:0}
+.wp51-page .wp51-counter{font-size:.75rem;font-weight:750;background:#dceaff;color:#1454a6;padding:.3rem .65rem;border-radius:99px}
+.wp51-page .wp51-draft-box{background:#edf6ff;border-color:#bad5fd}
+.wp51-page .wp51-already{font-size:.7rem;color:#11794e;background:#e1f7eb;border-radius:.5rem;padding:.2rem .4rem;margin-left:auto}
+.wp51-page .wp51-role-option:has(input:disabled){opacity:.7}
+.wp51-page .wp5-tree{max-height:340px}
+.wp51-page #wp51-saved-table td{vertical-align:middle}
+.wp51-page #wp51-saved-table .btn{white-space:normal}
+@media(max-width:760px){.wp51-page .wp5-form-row>div{flex-basis:100%}.wp51-page .wp51-box-title{align-items:flex-start}}
+/* V5.2 — Aranabilir hiyerarşik organizasyon seçimi */
+.wp52-unit-field{position:relative;min-width:0}
+.wp52-unit-trigger{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:.8rem;cursor:pointer;background:#fff;color:#516582;min-height:40px;height:auto}
+.wp52-unit-trigger.wp52-has-selection{color:#174c90;font-weight:700}
+.wp52-unit-trigger i{color:#6581a9;flex:none}
+.wp52-unit-trigger:focus-visible{outline:3px solid #85bbf6;outline-offset:2px}
+.wp52-unit-popup{position:absolute;top:calc(100% - 15px);left:0;width:100%;min-width:min(400px,88vw);z-index:1055;background:#fff;border:1px solid #b5d2f7;box-shadow:0 18px 44px rgba(12,42,92,.19);border-radius:12px;padding:12px}
+.wp52-unit-popup[hidden]{display:none!important}
+.wp52-popup-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#245393}
+.wp52-popup-close{border:0;background:transparent;color:#526b8f;padding:5px 9px;border-radius:6px}
+.wp52-popup-close:hover{background:#e9f1ff}
+.wp52-unit-tree{max-height:310px;overflow:auto;margin-top:10px;border:1px solid #e2eaf6;border-radius:8px;padding:5px 0;background:#fbfdff}
+.wp52-tree-row{display:flex;align-items:center;min-height:35px;gap:2px}
+.wp52-tree-toggle,.wp52-toggle-space{width:23px;height:28px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.wp52-tree-toggle{border:0;background:transparent;color:#748bb0}
+.wp52-tree-toggle:hover{color:#1d5dc5}
+.wp52-tree-choose{display:flex;align-items:center;gap:8px;flex:1;min-width:0;border:0;background:transparent;text-align:left;color:#244566;padding:7px 8px;border-radius:6px;font-size:13px}
+.wp52-tree-choose span{overflow-wrap:anywhere}
+.wp52-tree-choose:hover:not(:disabled){background:#e8f2ff;color:#175bbb}
+.wp52-tree-choose:focus-visible{outline:2px solid #559ce8}
+.wp52-tree-choose:disabled,.wp52-tree-choose.wp52-tree-unavailable{opacity:.45;cursor:not-allowed}
+.wp52-tree-selected .wp52-tree-choose{background:#e1f1ff;color:#1461b6;font-weight:700}
+.wp52-selected-icon{color:#179b61;margin-left:auto}
+.wp52-tree-help{font-size:11px;color:#65809f;margin-top:8px;line-height:1.45}
+@media(max-width:760px){.wp52-unit-popup{min-width:0;width:100%;position:relative;top:4px}.wp52-unit-tree{max-height:270px}}

@@ -1,0 +1,123 @@
+/* Demirbaş ve Bakım Yönetim Sistemi - Global Interaction Layer V8.8
+   V8.7 premium tema üzerindeki etkileşim katmanı; mevcut renkleri/yerleşimi korur.
+*/
+:root {
+  --ai8-accent: #2466e8;
+  --ai8-focus: rgba(36, 102, 232, .29);
+  --ai8-shadow: 0 9px 19px rgba(22, 76, 162, .16);
+  --ai8-ease: cubic-bezier(.22, 1, .36, 1);
+}
+/* Animasyon yalnızca gerçek etkileşimli öğelere uygulanır. */
+body.admin-unified-premium :is(.btn, button:not(:disabled), a.nav-link, .collapse-item,
+  .dropdown-item, .wp5-nav a, .wa7-tree-node, .nav-tabs .nav-link,
+  .nav-pills .nav-link, [role="tab"], [role="menuitem"]),
+body.admin-unified-premium :is(.form-control, .custom-select, select) {
+  transition: background-color .19s var(--ai8-ease), color .19s var(--ai8-ease),
+    border-color .19s var(--ai8-ease), box-shadow .22s var(--ai8-ease),
+    transform .18s var(--ai8-ease);
+}
+/* İş emri parametreleri: şık sekme geçişleri. */
+body.admin-unified-premium .wp5-nav a {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 2px 5px rgba(23, 67, 141, .05);
+  border-color: #cbdcf7;
+}
+body.admin-unified-premium .wp5-nav a:not(.wp5-current):hover {
+  background: #eef5ff;
+  color: #1249ae;
+  border-color: #80abf7;
+  box-shadow: var(--ai8-shadow);
+  transform: translateY(-2px);
+}
+body.admin-unified-premium .wp5-nav a.wp5-current {
+  color: #fff;
+  background: linear-gradient(125deg, #2978ff 0%, #1553d1 100%);
+  border-color: #2369eb;
+  box-shadow: 0 5px 15px rgba(24, 82, 207, .29), inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+body.admin-unified-premium .wp5-nav a.wp5-current::after {
+  content: "";
+  position: absolute;
+  height: 3px;
+  bottom: 0;
+  left: 16%;
+  right: 16%;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, .93);
+}
+body.admin-unified-premium .wp5-nav a.wp5-current:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 8px 20px rgba(23, 81, 207, .32);
+  transform: translateY(-1px);
+}
+/* Genel sekmeler / butonlar: gezinme hissi. */
+body.admin-unified-premium :is(.nav-tabs .nav-link, .nav-pills .nav-link):not(.active):hover {
+  color: #1552bf;
+  background: #eef5ff;
+  border-color: #bed3f8;
+}
+body.admin-unified-premium .nav-pills .nav-link.active {
+  box-shadow: 0 4px 12px rgba(27, 86, 202, .23);
+}
+body.admin-unified-premium .btn:not(:disabled):not(.disabled):hover {
+  box-shadow: 0 5px 13px rgba(22, 72, 153, .16);
+  transform: translateY(-1px);
+}
+body.admin-unified-premium :is(.btn, .wp5-nav a, .nav-tabs .nav-link,
+ .nav-pills .nav-link, .wa7-tree-node):active {
+  transform: translateY(1px) scale(.987);
+  box-shadow: none;
+}
+/* Sol menü: aktif öğe hep belirgin, hover/pressed ölçülü. */
+body.admin-unified-premium #accordionSidebar .nav-item > .nav-link:hover {
+  background: rgba(255,255,255,.11);
+  border-radius: 8px;
+}
+body.admin-unified-premium #accordionSidebar .nav-item.active > .nav-link {
+  background: rgba(255,255,255,.17);
+  border-radius: 8px;
+}
+body.admin-unified-premium #accordionSidebar .collapse-inner .collapse-item:hover {
+  color: #174eaf;
+  background: #eaf2ff;
+  box-shadow: inset 3px 0 0 #4a84f1;
+}
+body.admin-unified-premium #accordionSidebar .collapse-inner .collapse-item.active {
+  color: #134bb2;
+  font-weight: 800;
+  background: #dceaff;
+  box-shadow: inset 3px 0 0 #2466e8;
+}
+body.admin-unified-premium :is(.dropdown-item, .wa7-tree-node):hover {
+  background-color: #edf4ff;
+}
+body.admin-unified-premium .wa7-tree-node.is-selected {
+  border-left: 3px solid #2466e8;
+  background: #dceaff;
+  color: #0d387b !important;
+}
+/* Alan odakları ve klavyeyle erişilebilirlik. */
+body.admin-unified-premium :is(.form-control, .custom-select, select):focus {
+  border-color: #6c9ef5;
+  box-shadow: 0 0 0 .22rem rgba(36, 102, 232, .15);
+}
+body.admin-unified-premium :is(a, button, input, select, textarea, [role="tab"], [tabindex]):focus-visible {
+  outline: 3px solid var(--ai8-focus);
+  outline-offset: 3px;
+}
+body.admin-unified-premium :is(button, input, select, textarea):disabled,
+body.admin-unified-premium .btn.disabled {
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+/* Animasyon kapatma isteği: erişilebilirlik. */
+@media (prefers-reduced-motion: reduce) {
+  body.admin-unified-premium :is(.btn, button, a, .form-control, .custom-select, select,
+    .dropdown-item, [role="tab"], [role="menuitem"]) {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    transform: none !important;
+  }
+}

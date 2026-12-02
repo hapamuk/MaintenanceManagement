@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -19,9 +19,8 @@ namespace MaintenanceManagement.Domain.Entities
         [Display(Name = "Rol Kodu")]
         public string Code { get; set; } = string.Empty;
 
-        [Required]
-        [Display(Name = "Organizasyon")]
-        public int UnitId { get; set; }
+        // Eski kayıtların UnitId değerleri korunur; yeni roller kurum genelindedir.
+        public int? UnitId { get; set; }
 
         [StringLength(500)]
         [Display(Name = "Açıklama")]
@@ -29,7 +28,7 @@ namespace MaintenanceManagement.Domain.Entities
 
         public bool IsActive { get; set; } = true;
 
-        public Unit Unit { get; set; } = null!;
+        public Unit? Unit { get; set; }
 
         public ICollection<UserUnitRole> UserUnitRoles
         { get; set; } = new HashSet<UserUnitRole>();

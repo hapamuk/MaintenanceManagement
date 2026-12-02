@@ -1,353 +1,122 @@
-﻿using AutoMapper;
+using AutoMapper;
 using MaintenanceManagement.Application.DTOS.RoleDtos;
 using MaintenanceManagement.Application.Interfaces.Repositories;
 using MaintenanceManagement.Application.Interfaces.Services;
 using MaintenanceManagement.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace MaintenanceManagement.Application.Services
 {
+    // Mevcut IRoleService imzaları korunur; yeni rollerde organizasyon zorunlu değildir.
     public class RoleService : IRoleService
     {
         private readonly IRoleRepository _roleRepository;
         private readonly IMapper _mapper;
 
-        public RoleService(
-            IRoleRepository roleRepository,
-            IMapper mapper)
+        public RoleService(IRoleRepository roleRepository, IMapper mapper)
         {
             _roleRepository = roleRepository;
             _mapper = mapper;
         }
 
-        #region GetAll
-
-        /// <summary>
-        /// Bütün rolleri ilişkili birim bilgileriyle
-        /// birlikte getirir.
-        /// </summary>
-        public async Task<IReadOnlyList<ResultRoleDto>> GetAllAsync(
-            CancellationToken cancellationToken = default)
+        public async Task<IReadOnlyList<ResultRoleDto>> GetAllAsync(CancellationToken cancellationToken = default)
         {
-            var roles = await _roleRepository
-                .GetAllWithDetailsAsync(cancellationToken);
-
-            var result = _mapper
-                .Map<List<ResultRoleDto>>(roles);
-
-            return result;
-        }
-
-        #endregion
-
-        #region GetById
-
-        /// <summary>
-        /// Rolün detaylarını ve ilişkili kayıt sayılarını getirir.
-        /// </summary>
-        public async Task<GetByIdRoleDto?> GetByIdAsync(
-            int id,
-            CancellationToken cancellationToken = default)
-        {
-            if (id <= 0)
-            {
-                return null;
-            }
-
-            var role = await _roleRepository
-                .GetByIdWithDetailsAsync(
-                    id,
-                    cancellationToken);
-
-            if (role == null)
-            {
-                return null;
-            }
-
-            return _mapper.Map<GetByIdRoleDto>(role);
-        }
-
-        #endregion
-
-        #region GetByUnit
-
-        /// <summary>
-        /// Organizasyon birimine bağlı aktif rolleri getirir.
-        /// </summary>
-        public async Task<IReadOnlyList<ResultRoleDto>> GetByUnitAsync(
-            int unitId,
-            CancellationToken cancellationToken = default)
-        {
-            if (unitId <= 0)
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(unitId),
-                    "Geçerli bir organizasyon birimi seçiniz.");
-            }
-
-            var roles = await _roleRepository
-                .GetByUnitAsync(
-                    unitId,
-                    cancellationToken);
-
+            var roles = await _roleRepository.GetAllWithDetailsAsync(cancellationToken);
             return _mapper.Map<List<ResultRoleDto>>(roles);
         }
 
-        #endregion
+        public async Task<GetByIdRoleDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+        {
+            if (id <= 0) return null;
+            var role = await _roleRepository.GetByIdWithDetailsAsync(id, cancellationToken);
+            return role == null ? null : _mapper.Map<GetByIdRoleDto>(role);
+        }
 
-        #region Create
+        // Geriye dönük uyumluluk: eski GetByUnit işlemi korunur.
+        // Yeni sistemde birimin rolleri UserUnitRole üzerinden sorgulanmalıdır.
+        public async Task<IReadOnlyList<ResultRoleDto>> GetByUnitAsync(int unitId, CancellationToken cancellationToken = default)
+        {
+            if (unitId <= 0) throw new ArgumentOutOfRangeException(nameof(unitId));
+            var roles = await _roleRepository.GetByUnitAsync(unitId, cancellationToken);
+            return _mapper.Map<List<ResultRoleDto>>(roles);
+        }
 
-        /// <summary>
-        /// Yeni rol oluşturur.
-        /// Rol kodu aynı organizasyon biriminde benzersizdir.
-        /// </summary>
-        public async Task<int> CreateAsync(
-            CreateRoleDto dto,
-            CancellationToken cancellationToken = default)
+        public async Task<int> CreateAsync(CreateRoleDto dto, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(dto);
+            var name = NormalizeName(dto.Name);
+            var description = NormalizeDescription(dto.Description);
+            var all = await _roleRepository.GetAllWithDetailsAsync(cancellationToken);
+            if (all.Any(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException("Bu isimde bir rol zaten var.");
 
-            if (dto.UnitId <= 0)
+            // Önce SQL Server tarafından Id üretilir. Geçici kodu kullanıcı giremez.
+            // İki veritabanı işleminin atomik olması istenirse IRoleRepository'ye
+            // tek transaction içinde kod tamamlama metodu eklenmelidir.
+            var role = new Role
             {
-                throw new ArgumentException(
-                    "Geçerli bir organizasyon birimi seçiniz.");
-            }
-
-            if (string.IsNullOrWhiteSpace(dto.Name))
-            {
-                throw new ArgumentException(
-                    "Rol adı boş olamaz.");
-            }
-
-            if (string.IsNullOrWhiteSpace(dto.Code))
-            {
-                throw new ArgumentException(
-                    "Rol kodu boş olamaz.");
-            }
-
-            // Kullanıcıdan gelen bilgileri düzenle.
-            var roleName = dto.Name.Trim();
-            var roleCode = dto.Code.Trim();
-
-            var description = string.IsNullOrWhiteSpace(
-                dto.Description)
-                    ? null
-                    : dto.Description.Trim();
-
-            // Aynı birimde aynı kodla rol bulunamaz.
-            var existsCode = await _roleRepository
-                .ExistsCodeAsync(
-                    dto.UnitId,
-                    roleCode,
-                    null,
-                    cancellationToken);
-
-            if (existsCode)
-            {
-                throw new InvalidOperationException(
-                    "Bu organizasyon biriminde aynı rol kodu " +
-                    "ile kayıt bulunmaktadır.");
-            }
-
-            // DTO -> Entity
-            var role = _mapper.Map<Role>(dto);
-
-            role.Name = roleName;
-            role.Code = roleCode;
-            role.Description = description;
-
-            // Yeni roller varsayılan olarak aktiftir.
-            role.IsActive = true;
-
-            // GenericRepository CreatedAt ve
-            // SaveChanges işlemlerini gerçekleştirir.
-            var createdRole = await _roleRepository
-                .CreateAsync(
-                    role,
-                    cancellationToken);
-
-            return createdRole.Id;
+                Name = name,
+                Description = description,
+                UnitId = null,
+                Code = "TMP-" + Guid.NewGuid().ToString("N")[..20],
+                IsActive = dto.IsActive
+            };
+            var created = await _roleRepository.CreateAsync(role, cancellationToken);
+            created.Code = $"ROL-{created.Id:D6}";
+            if (all.Any(x => x.Id != created.Id && string.Equals(x.Code, created.Code, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException("Otomatik rol kodu mevcut bir kayıtla çakıştı. Kaydı kontrol edin.");
+            var updated = await _roleRepository.UpdateAsync(created, cancellationToken);
+            if (!updated) throw new InvalidOperationException("Rol oluşturuldu fakat otomatik kod tamamlanamadı.");
+            return created.Id;
         }
 
-        #endregion
-
-        #region Update
-
-        /// <summary>
-        /// Mevcut rolün bilgilerini günceller.
-        /// </summary>
-        public async Task<bool> UpdateAsync(
-            UpdateRoleDto dto,
-            CancellationToken cancellationToken = default)
+        public async Task<bool> UpdateAsync(UpdateRoleDto dto, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(dto);
-
-            if (dto.Id <= 0)
-            {
-                throw new ArgumentException(
-                    "Geçerli bir rol seçiniz.");
-            }
-
-            if (dto.UnitId <= 0)
-            {
-                throw new ArgumentException(
-                    "Geçerli bir organizasyon birimi seçiniz.");
-            }
-
-            if (string.IsNullOrWhiteSpace(dto.Name))
-            {
-                throw new ArgumentException(
-                    "Rol adı boş olamaz.");
-            }
-
-            if (string.IsNullOrWhiteSpace(dto.Code))
-            {
-                throw new ArgumentException(
-                    "Rol kodu boş olamaz.");
-            }
-
-            // Mevcut rolü getir.
-            var existingRole = await _roleRepository
-                .GetByIdAsync(
-                    dto.Id,
-                    cancellationToken);
-
-            if (existingRole == null)
-            {
-                return false;
-            }
-
-            // Rolün bağlı olduğu birimin değiştirilmesini
-            // normal güncelleme işleminde engelle.
-            //
-            // Çünkü kullanıcı-rol atamaları ve yetkiler
-            // mevcut organizasyon birimine bağlı olabilir.
-            if (existingRole.UnitId != dto.UnitId)
-            {
-                throw new InvalidOperationException(
-                    "Rolün bağlı olduğu organizasyon birimi " +
-                    "normal güncelleme işleminde değiştirilemez.");
-            }
-
-            var roleName = dto.Name.Trim();
-            var roleCode = dto.Code.Trim();
-
-            var description = string.IsNullOrWhiteSpace(
-                dto.Description)
-                    ? null
-                    : dto.Description.Trim();
-
-            // Kendi kaydını benzersizlik kontrolünden hariç tut.
-            var existsCode = await _roleRepository
-                .ExistsCodeAsync(
-                    existingRole.UnitId,
-                    roleCode,
-                    existingRole.Id,
-                    cancellationToken);
-
-            if (existsCode)
-            {
-                throw new InvalidOperationException(
-                    "Bu organizasyon biriminde aynı rol kodu " +
-                    "ile başka bir kayıt bulunmaktadır.");
-            }
-
-            // DTO -> Mevcut Entity
-            _mapper.Map(dto, existingRole);
-
-            // Normalize edilmiş değerleri uygula.
-            existingRole.Name = roleName;
-            existingRole.Code = roleCode;
-            existingRole.Description = description;
-
-            // IsActive, UnitId ve CreatedAt
-            // mapping tarafından değiştirilmez.
-            return await _roleRepository
-                .UpdateAsync(
-                    existingRole,
-                    cancellationToken);
+            if (dto.Id <= 0) throw new ArgumentException("Geçerli rol seçiniz.");
+            var name = NormalizeName(dto.Name);
+            var existing = await _roleRepository.GetByIdAsync(dto.Id, cancellationToken);
+            if (existing == null) return false;
+            var all = await _roleRepository.GetAllWithDetailsAsync(cancellationToken);
+            if (all.Any(x => x.Id != dto.Id && string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException("Bu isimde başka bir rol var.");
+            existing.Name = name;
+            existing.Description = NormalizeDescription(dto.Description);
+            existing.IsActive = dto.IsActive;
+            // Code ve geçmiş UnitId kesinlikle değiştirilmez.
+            return await _roleRepository.UpdateAsync(existing, cancellationToken);
         }
 
-        #endregion
+        public async Task<bool> ChangeStatusAsync(int id, bool isActive, CancellationToken cancellationToken = default)
+        {
+            if (id <= 0) return false;
+            var role = await _roleRepository.GetByIdAsync(id, cancellationToken);
+            if (role == null) return false;
+            if (role.IsActive == isActive) return true;
+            return await _roleRepository.ChangeStatusAsync(id, isActive, cancellationToken);
+        }
 
-        #region ChangeStatus
-
-        /// <summary>
-        /// Rolün aktif/pasif durumunu günceller.
-        /// </summary>
-        public async Task<bool> ChangeStatusAsync(
-            int id,
-            bool isActive,
+        // IRoleService eski imzası korunur, yeni kod üretimi bu metodu kullanmaz.
+        public async Task<bool> ExistsCodeAsync(int unitId, string code, int? excludedId = null,
             CancellationToken cancellationToken = default)
         {
-            if (id <= 0)
-            {
-                return false;
-            }
-
-            var existingRole = await _roleRepository
-                .GetByIdAsync(
-                    id,
-                    cancellationToken);
-
-            if (existingRole == null)
-            {
-                return false;
-            }
-
-            // Zaten istenen durumdaysa
-            // tekrar veritabanı güncellemesi yapma.
-            if (existingRole.IsActive == isActive)
-            {
-                return true;
-            }
-
-            return await _roleRepository
-                .ChangeStatusAsync(
-                    id,
-                    isActive,
-                    cancellationToken);
+            if (string.IsNullOrWhiteSpace(code)) throw new ArgumentException("Kod boş olamaz.", nameof(code));
+            var all = await _roleRepository.GetAllWithDetailsAsync(cancellationToken);
+            return all.Any(x => x.Id != excludedId && string.Equals(x.Code, code.Trim(), StringComparison.OrdinalIgnoreCase));
         }
 
-        #endregion
-
-        #region ExistsCode
-
-        /// <summary>
-        /// Birim bazında rol kodu benzersizliğini kontrol eder.
-        /// </summary>
-        public async Task<bool> ExistsCodeAsync(
-            int unitId,
-            string code,
-            int? excludedId = null,
-            CancellationToken cancellationToken = default)
+        private static string NormalizeName(string? name)
         {
-            if (unitId <= 0)
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(unitId),
-                    "Geçerli bir organizasyon birimi seçiniz.");
-            }
-
-            if (string.IsNullOrWhiteSpace(code))
-            {
-                throw new ArgumentException(
-                    "Rol kodu boş olamaz.",
-                    nameof(code));
-            }
-
-            return await _roleRepository
-                .ExistsCodeAsync(
-                    unitId,
-                    code.Trim(),
-                    excludedId,
-                    cancellationToken);
+            var result = name?.Trim();
+            if (string.IsNullOrWhiteSpace(result) || result.Length < 2 || result.Length > 100)
+                throw new ArgumentException("Rol adı 2–100 karakter olmalıdır.");
+            return result;
         }
 
-        #endregion
+        private static string? NormalizeDescription(string? text)
+        {
+            var result = text?.Trim();
+            if (result?.Length > 500) throw new ArgumentException("Açıklama 500 karakteri geçemez.");
+            return string.IsNullOrWhiteSpace(result) ? null : result;
+        }
     }
 }

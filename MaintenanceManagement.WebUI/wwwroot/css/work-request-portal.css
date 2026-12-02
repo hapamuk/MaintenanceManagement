@@ -1,0 +1,189 @@
+.wrp{color:#173761;font-family:Nunito,system-ui,sans-serif}.wrp-hero{background:linear-gradient(112deg,#fff 0%,#e4f1ff 65%,#b4d8ff 100%);border:1px solid #d3e6ff;border-radius:17px;padding:19px 23px;display:flex;align-items:center;gap:16px;margin-bottom:20px;box-shadow:0 5px 19px rgba(45,91,151,.09)}.wrp-hero h2{font-size:1.75rem;color:#0b285b;font-weight:900;margin:0}.wrp-hero p{margin:5px 0 0;color:#6b82a6}.wrp-hero-icon{font-size:28px;color:#1961e0}.wrp-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;position:relative;padding:18px 6px;background:white;border:1px solid #d5e4fb;border-radius:16px;margin-bottom:18px;box-shadow:0 7px 21px rgba(25,80,158,.08)}.wrp-step{appearance:none;border:0;background:transparent;color:#7b8ea9;display:flex;align-items:center;flex-direction:column;gap:10px;font-weight:800;font-size:.81rem;cursor:pointer;z-index:2;position:relative}.wrp-step:not(:last-child):after{content:"";position:absolute;top:17px;left:calc(50% + 23px);width:calc(100% - 46px);height:4px;background:#c5d1e3;z-index:-1}.wrp-step.completed:not(:last-child):after{background:#13ad68}.wrp-step-dot{display:grid;place-items:center;width:36px;height:36px;border:2px solid #b5c4dc;border-radius:50%;background:white;font-size:16px;box-shadow:0 1px 4px #0001}.wrp-step.current{color:#075bdd}.wrp-step.current .wrp-step-dot{color:white;background:linear-gradient(120deg,#137af8,#124bc9);border-color:#fff;box-shadow:0 0 0 4px #bcdafa,0 0 19px rgba(10,97,229,.35);animation:wrpPulse 2.1s ease-in-out infinite}.wrp-step.completed .wrp-step-dot{color:white;background:#13ad68;border-color:#13ad68}.wrp-step.completed .wrp-step-dot:before{content:"✓"}.wrp-step.completed .wrp-step-dot{font-size:0}.wrp-step.completed .wrp-step-dot:before{font-size:17px}.wrp-panel,.wrp-summary{background:white;border-radius:17px;border:1px solid #d7e5fa;padding:22px;margin-bottom:16px;box-shadow:0 5px 18px #215bb40e;min-height:300px}.wrp-panel h4{font-size:1.2rem;font-weight:900;color:#133769;margin-bottom:15px}.wrp-panel h4 i{color:#1970eb;margin-right:8px}.wrp-panel label{font-weight:700}.wrp-panel .form-control{border:1px solid #bdd3f3;border-radius:10px;min-height:43px}.wrp-panel .form-control:focus{box-shadow:0 0 0 4px rgba(28,108,239,.12);border-color:#4488ed}.wrp-muted,.wrp-note{color:#6681a4}.wrp-note{background:#eaf4ff;border-radius:11px;padding:14px;line-height:1.6}.wrp-note i{color:#1570dd;margin-right:6px}.wrp-actions{display:flex;align-items:center;gap:10px;margin-bottom:15px}.wrp-actions .btn{border-radius:11px;font-weight:800;padding:11px 19px}.wrp-summary{position:sticky;top:18px;background:linear-gradient(180deg,#fff,#f5f9ff);min-height:unset}.wrp-summary h5{font-size:1.08rem;font-weight:900}.wrp-summary h5 i{color:#0f67dc}.wrp-summary dt{font-size:.8rem;color:#6883a4;margin-top:12px}.wrp-summary dd{font-size:.95rem;font-weight:700;border-bottom:1px solid #e0eafa;padding-bottom:7px;overflow-wrap:anywhere}.wrp-review dl{display:grid;grid-template-columns:155px minmax(0,1fr);gap:9px}.wrp-review dt{color:#5a7395}.wrp-review dd{white-space:pre-wrap;overflow-wrap:anywhere}.wrp-map{min-height:340px;border-radius:13px;overflow:hidden;background:#e9f1f9}.wrp-map-fallback{display:grid;place-items:center;min-height:340px;color:#6983a5}.wrp-timeline{border-left:3px solid #1b74e8;margin:15px 0 10px 12px;padding-left:22px}.wrp-timeline>div{position:relative;margin-bottom:15px}.wrp-timeline>div:before{content:"";position:absolute;left:-31px;top:5px;width:15px;height:15px;border-radius:50%;background:#fff;border:4px solid #0c74f9}.wrp-timeline small{display:block;color:#8293ad}.wrp-timeline p{color:#6681a4}@keyframes wrpPulse{50%{box-shadow:0 0 0 6px #c1dcff,0 0 24px #137af755}}@media(max-width:992px){.wrp-steps{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:15px}.wrp-step:after{display:none}}@media(max-width:550px){.wrp-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.wrp-hero h2{font-size:1.3rem}.wrp-review dl{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.wrp-step.current .wrp-step-dot{animation:none}}
+
+/* V2 opsiyonel alanlar; V8.7/V8.8 ortak temayı değiştirmez. */
+.wrp-optional{border:1px solid #d5e4fa;border-radius:13px;background:#f8fbff;margin-bottom:12px;padding:0 15px}
+.wrp-optional summary{cursor:pointer;list-style:none;padding:16px 2px;font-weight:800;color:#173e77;display:flex;align-items:center;gap:10px}
+.wrp-optional summary::-webkit-details-marker{display:none}
+.wrp-optional summary:after{content:'⌄';margin-left:auto;color:#2477db;font-size:1.2rem}
+.wrp-optional[open] summary:after{content:'⌃'}
+.wrp-optional summary small{font-weight:500;color:#6d83a5}
+.wrp-optional summary i{color:#1a71ec}
+.wrp-optional:focus-within{outline:2px solid #d2e5ff}
+.wrp-steps .wrp-step.current .wrp-step-dot{animation:wrpPulse 2.1s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.wrp-steps .wrp-step.current .wrp-step-dot{animation:none}}
+
+/* V3: kayıtlı/serbest konum seçimi */
+#wrp-registered-panel { background:#f7fbff;border:1px solid #d8e7fa;border-radius:10px;padding:14px; }
+#wrp-free-fields { background:#f7fbff;border:1px solid #d8e7fa;border-radius:10px;padding:14px; }
+.wrp .wrp-mode { margin:0 7px 7px 0; border-radius:9px; }
+.wrp-map { height:370px; min-height:370px; z-index:1; }
+
+/* V4: sade talep numarası ve harita seçimi */
+.wrp-request-no-top {margin-left:auto;align-self:flex-start;font-size:.76rem;color:#6b82a6;white-space:nowrap;padding-top:5px}
+.wrp-map-shell {position:relative;border:1px solid #d8e7fa;border-radius:13px;overflow:hidden}
+.wrp-map-shell .wrp-map {margin:0;min-height:420px;height:420px;border-radius:0}
+.wrp-map-toolbar {position:absolute;left:12px;bottom:13px;z-index:600;display:flex;flex-wrap:wrap;gap:7px;max-width:calc(100% - 24px)}
+.wrp-map-toolbar .btn {box-shadow:0 3px 12px #17376130;border:1px solid #cbdcf4;font-weight:700}
+.wrp-map-status {color:#375b89;background:#f0f7ff;border:1px solid #d8e9fc;border-radius:9px;padding:10px 13px;font-size:.87rem}
+@media(max-width:700px){.wrp-request-no-top{display:none}.wrp-map-shell .wrp-map{height:340px;min-height:340px}.wrp-map-toolbar{position:static;background:#f4f8fe;padding:10px}.wrp-map-toolbar .btn{font-size:.75rem}}
+
+/* V5 - referans görsellere uygun kart/ek/önizleme. SB Admin 2 korunur. */
+.wrp .wrp-panel{border:1px solid #ccdefb;box-shadow:0 9px 25px rgba(26,87,174,.10);min-height:440px}
+.wrp .wrp-panel h4{border-bottom:1px solid #e3edfa;padding-bottom:16px}
+.wrp .wrp-feature-card,.wrp-preview-info{display:flex;align-items:center;gap:18px;border:1px solid #d4e7ff;background:linear-gradient(105deg,#f0f7ff,#dcecff);padding:18px;border-radius:14px;color:#133d79}
+.wrp-feature-card>i{font-size:30px;color:#1471f5}.wrp-feature-card strong{display:block}.wrp-feature-card p{margin:5px 0 0;font-size:.88rem;color:#4b709d}
+.wrp-upload-block{padding:18px;border:1px solid #d2e3fc;border-radius:16px;background:#f8fbff}
+.wrp-section-heading{display:flex;align-items:center;gap:13px;margin-bottom:14px}.wrp-section-heading>i{color:#1468e5;font-size:24px}.wrp-section-heading strong{display:block;font-size:1.02rem}.wrp-section-heading small{display:block;color:#6b83a4}
+.wrp-dropzone{min-height:190px;border:2px dashed #87b4ee;border-radius:15px;background:#f0f7ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;cursor:pointer;padding:22px;transition:background .2s,border-color .2s}
+.wrp-dropzone:hover,.wrp-dropzone:focus-visible,.wrp-dropzone.dragover{background:#dfedff;border-color:#1668ed;outline:0}.wrp-dropzone>i{font-size:35px;color:#216ee2}.wrp-dropzone>span{font-size:.84rem;color:#7087a9}
+.wrp-file-list{display:grid;gap:9px}.wrp-file-row,.wrp-preview-file{display:flex;align-items:center;gap:14px;border-radius:11px;background:white;border:1px solid #d9e6f8;padding:12px}.wrp-file-row>i,.wrp-preview-file>i{font-size:23px;color:#1671eb}.wrp-file-info{flex:1;min-width:0;overflow-wrap:anywhere}.wrp-file-info strong{display:block;font-size:.86rem}.wrp-file-info small{display:block;color:#7186a4}
+.wrp-preview-head{display:flex;gap:15px;align-items:center;background:#eaf4ff;border:1px solid #cae2ff;border-radius:15px;padding:18px;margin-bottom:18px}.wrp-preview-head>i{font-size:29px;color:#186fe9}.wrp-preview-head strong{display:block;color:#123d81;font-size:1.08rem}.wrp-preview-head small{display:block;color:#6482a9}
+.wrp-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.wrp-preview-card{display:flex;gap:12px;align-items:center;border:1px solid #d7e5f8;border-radius:13px;padding:14px;background:linear-gradient(120deg,#fff,#f2f8ff)}
+.wrp-preview-icon{width:39px;height:39px;display:grid;place-items:center;flex-shrink:0;color:#1266df;background:#e1efff;border-radius:10px}.wrp-preview-card>div{flex:1;min-width:0}.wrp-preview-card small{display:block;color:#7b90ad;font-weight:700}.wrp-preview-card strong{display:block;color:#173e75;white-space:pre-wrap;overflow-wrap:anywhere}.wrp-preview-check{color:#16b257}
+.wrp-preview-attachments{margin-top:18px;padding:18px;background:#f8fbff;border-radius:13px;border:1px solid #d7e5fa}.wrp-preview-attachments h5{font-size:1rem;font-weight:800;color:#153b72}.wrp-preview-file{margin-top:9px;overflow-wrap:anywhere}.wrp-preview-file span{flex:1;min-width:0}.wrp-preview-file small{color:#7386a0}.wrp-preview-info{margin-top:16px;padding:12px;font-size:.88rem}
+.wrp .wrp-steps{grid-template-columns:repeat(5,minmax(0,1fr))}.wrp-step{font-size:.75rem}
+@media(max-width:800px){.wrp .wrp-steps{grid-template-columns:repeat(3,minmax(0,1fr))}.wrp-preview-grid{grid-template-columns:1fr}}
+@media(max-width:530px){.wrp .wrp-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.wrp-hero{flex-wrap:wrap}.wrp-request-no-top{display:none}}
+
+/* V7: Referans görsellerdeki beyaz kart + parlak mavi akordeon estetiği */
+body:has(#wrp-create) #content-wrapper{background:radial-gradient(ellipse at 80% 0%,#b4ddff 0%,#d9eaff 39%,#eef5ff 75%,#f6faff 100%) !important}
+body:has(#wrp-create) #accordionSidebar{background:linear-gradient(180deg,#061b38,#082d5a 60%,#06437d) !important}
+body:has(#wrp-create) #accordionSidebar .nav-item.active>.nav-link{background:#076af0;border-radius:9px;margin:0 7px;width:calc(100% - 14px)}
+body:has(#wrp-create) .topbar{background:linear-gradient(98deg,#e8f5ff,#b4dcff) !important;border-bottom:1px solid #b7d5fb}
+.wrp{max-width:1780px;margin:0 auto;color:#091d4c;padding-top:12px !important}
+.wrp .wrp-hero{background:transparent;border:0;box-shadow:none;padding:6px 12px 16px;margin-bottom:2px}
+.wrp .wrp-hero h2{font-size:1.85rem;color:#0c1d4d;letter-spacing:-.035em}
+.wrp .wrp-hero p{font-size:.92rem;color:#25477c}
+.wrp .wrp-hero-icon{color:#0869ef;font-size:34px}
+.wrp-breadcrumb{font-size:.78rem;color:#365b8e;font-weight:800;margin-bottom:5px}
+.wrp .wrp-steps{padding:19px 8px 15px;background:linear-gradient(110deg,#fff,#eef6ff);box-shadow:0 9px 23px #3d75bf1c;margin-bottom:19px}
+.wrp .wrp-step{font-size:.81rem;color:#112b55;gap:9px}
+.wrp .wrp-step-dot{width:39px;height:39px;color:#1b3769;border:2px solid #c5d4e9}
+.wrp .wrp-step.current .wrp-step-dot{color:white}
+.wrp .wrp-step.current>span:last-child{background:#0b6afb;border-radius:6px;color:white;padding:3px 11px;box-shadow:0 3px 8px #1976ef44}
+.wrp .wrp-panel{min-height:unset;padding:0;margin-bottom:12px;border-radius:15px;background:linear-gradient(120deg,#fff,#f4f9ff);overflow:hidden;box-shadow:0 7px 17px #1d66b01b}
+.wrp .wrp-panel.wrp-panel-active{border-color:#3987ff;box-shadow:0 0 0 1px #67a6ff,0 7px 22px #0b77ed27}
+.wrp .wrp-panel h4.wrp-accordion-heading{display:flex;align-items:center;gap:12px;font-size:1.08rem;padding:17px 19px;margin:0;border:0;cursor:pointer;min-height:67px}
+.wrp .wrp-panel h4.wrp-accordion-heading>i:first-child{font-size:24px;color:#126af0;margin-right:0;width:28px;text-align:center}
+.wrp .wrp-panel h4.wrp-accordion-heading:before{content:attr(data-n);display:none}
+.wrp-card-status{font-size:.72rem;color:white;background:#146cf2;padding:5px 10px;border-radius:15px;margin-left:5px}
+.wrp-panel-done .wrp-card-status{background:#dff9e8;color:#108a45}
+.wrp-card-status:empty{display:none}
+.wrp .wrp-panel h4.wrp-accordion-heading .wrp-card-chevron{margin-left:auto;font-size:14px;color:#104b9b;transform:rotate(0deg)}
+.wrp .wrp-panel-active h4.wrp-accordion-heading .wrp-card-chevron{transform:rotate(180deg)}
+.wrp-panel-body{border-top:1px solid #dfeaff;padding:19px 22px 22px;animation:wrpBody .18s ease}
+@keyframes wrpBody{from{opacity:.6;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.wrp .wrp-panel .form-control{background:#fff;border-color:#aec8ed;font-size:.91rem}
+.wrp .wrp-panel label{color:#132750;font-size:.9rem}
+.wrp .wrp-feature-card{background:linear-gradient(110deg,#eef7ff,#dcecff);padding:15px}
+.wrp .wrp-actions{position:sticky;bottom:0;z-index:900;background:#eef6ffeb;padding:12px 8px;border:1px solid #d0e3fd;border-radius:13px;backdrop-filter:blur(7px)}
+.wrp .wrp-actions .btn-primary{background:linear-gradient(120deg,#0c83ff,#0355e6);border:0;box-shadow:0 5px 12px #1f6cdd38}
+.wrp .wrp-summary{background:linear-gradient(180deg,#fff,#edf5ff);border-radius:17px;top:16px;box-shadow:0 10px 24px #2f79bf20;padding:21px}
+.wrp-summary-lead{color:#5676a3;font-size:.83rem;line-height:1.4}
+.wrp-progress-summary{display:flex;align-items:center;justify-content:space-between;margin-top:17px;font-size:.83rem;font-weight:800}
+.wrp-progress-summary strong{color:#075ee7;font-size:1.2rem}
+.wrp-progress-track{background:#d5e4f8;height:9px;border-radius:10px;overflow:hidden;margin:9px 0 15px}
+#wrp-progress-fill{background:#16af65;height:100%;width:0%;transition:width .2s}
+.wrp-address-tools{display:grid;grid-template-columns:130px 1fr 1fr auto;gap:11px;align-items:end;background:#f3f8ff;border:1px solid #d5e5fb;border-radius:13px;padding:13px;margin:12px 0 7px}
+.wrp-address-tools .wrp-field{min-width:0}
+.wrp-address-tools .wrp-field label{display:block;font-size:.81rem}
+.wrp-address-tools .btn{min-height:43px;white-space:nowrap}
+.wrp-address-help{font-size:.83rem;color:#4c6e9d;margin-bottom:13px}
+.wrp-map-shell{box-shadow:0 6px 18px #144e9430}
+.wrp-map-shell .wrp-map{min-height:450px;height:450px}
+.wrp-map-status{background:#e7f3ff}
+.wrp-preview-card{background:linear-gradient(105deg,#fff,#eaf4ff)}
+@media (max-width:950px){.wrp-address-tools{grid-template-columns:1fr 1fr}.wrp .wrp-panel h4.wrp-accordion-heading{font-size:.95rem}.wrp .wrp-summary{position:static}}
+@media (max-width:540px){.wrp-address-tools{grid-template-columns:1fr}.wrp .wrp-panel h4.wrp-accordion-heading{gap:7px;font-size:.91rem}.wrp-panel-body{padding:13px}}
+
+/* V9 – Altı adım / Demirbaş konumu / Modern Detay */
+.wrp .wrp-steps {grid-template-columns:repeat(6,minmax(0,1fr));}
+.wrp .wrp-step{font-size:.73rem;}
+.wrp-asset-location-notice{display:flex;align-items:flex-start;gap:12px;padding:15px 17px;border-radius:13px;color:#1c4f87;background:linear-gradient(100deg,#e8f5ff,#d9edff);border:1px solid #c1dfff;font-size:.91rem;line-height:1.55}
+.wrp-asset-location-notice>i{font-size:21px;color:#096cf0;margin-top:1px}
+body:has(#wrp-details) #content-wrapper{background:radial-gradient(ellipse at 90% 0%,#b4dcff 0%,#dcedff 45%,#f3f8ff 100%) !important}
+body:has(#wrp-details) #accordionSidebar{background:linear-gradient(180deg,#061b38,#082d5a 60%,#06437d) !important}
+body:has(#wrp-details) .topbar{background:linear-gradient(98deg,#e8f5ff,#b4dcff) !important;border-bottom:1px solid #b7d5fb}
+.wrp-details-wrap{max-width:1680px;margin:0 auto;color:#102854}
+.wrp-detail-hero{display:flex;align-items:center;gap:18px;padding:14px 10px 22px}
+.wrp-detail-hero-icon{width:58px;height:58px;display:grid;place-items:center;background:#deefff;color:#0869f0;border-radius:17px;font-size:28px}
+.wrp-detail-hero h1{font-size:1.75rem;font-weight:900;color:#102351;margin:0}
+.wrp-detail-hero p{margin:4px 0 0;color:#55749d}
+.wrp-detail-pill{margin-left:auto;border-radius:999px;padding:8px 15px;background:#fff2d4;color:#9a600a;font-weight:800;font-size:.83rem;border:1px solid #f1ce78}
+.wrp-detail-panel{border-radius:17px;background:linear-gradient(135deg,#fff,#f4f9ff);border:1px solid #cbdff9;box-shadow:0 9px 22px #255daa1c;overflow:hidden;margin-bottom:16px}
+.wrp-detail-panel-header{padding:16px 19px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #d8e7fc;background:#f4f9ff}
+.wrp-detail-panel-header i{font-size:23px;color:#146bf0}
+.wrp-detail-panel-header h2{font-size:1.16rem;margin:0;font-weight:900;color:#102650}
+.wrp-detail-panel-body{padding:17px}
+.wrp-detail-line{display:grid;grid-template-columns:minmax(135px,30%) 1fr;align-items:center;gap:14px;border:1px solid #dce8f9;background:white;border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.wrp-detail-line .field{display:flex;align-items:center;gap:10px;color:#1e416d;font-weight:800;font-size:.89rem}
+.wrp-detail-line .field i{font-size:22px;color:#1375f2;width:26px;text-align:center}
+.wrp-detail-line .value{font-weight:750;overflow-wrap:anywhere;color:#132c58}
+.wrp-detail-desc{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;border:1px solid #d8e8fb;background:#eff6ff;border-radius:12px;padding:16px;color:#223b65}
+.wrp-detail-section-title{font-weight:900;color:#10366f;margin:20px 0 12px}
+.wrp-details-wrap .wrp-file-row{margin-top:10px;box-shadow:0 2px 8px #17376110}
+.wrp-detail-timeline{border-left:3px solid #80b7ff;margin-left:13px;padding-left:22px}
+.wrp-detail-event{position:relative;padding:0 0 22px 0}
+.wrp-detail-event:before{content:"";position:absolute;left:-32px;top:3px;width:17px;height:17px;border-radius:50%;background:#19b75b;box-shadow:0 0 0 4px #e1f8ed}
+.wrp-detail-event strong{display:block;color:#163d77}
+.wrp-detail-event small{display:block;color:#6682a7;margin:4px 0}
+.wrp-detail-event p{margin:0;color:#557298}
+.wrp-detail-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:5px}
+.wrp-detail-foot .btn{border-radius:10px;font-weight:800}
+@media(max-width:1100px){.wrp .wrp-steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.wrp .wrp-step:after{display:none}}
+@media(max-width:660px){.wrp .wrp-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.wrp-detail-hero{flex-wrap:wrap}.wrp-detail-pill{margin-left:0}.wrp-detail-line{grid-template-columns:1fr;gap:5px}}
+
+/* V10: barkodlu demirbaş kataloğu ve kilitli envanter konumu */
+.wrp-asset-catalog{max-height:340px;overflow-y:auto;border:1px solid #cbdcf4;border-radius:14px;background:#f7faff;margin-bottom:16px;padding:8px;display:grid;gap:7px}
+.wrp-asset-row{width:100%;display:flex;align-items:center;gap:14px;text-align:left;border:1px solid #d4e3f8;background:#fff;padding:13px 15px;border-radius:11px;color:#153a70;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+.wrp-asset-row:hover,.wrp-asset-row:focus-visible{background:#edf5ff;border-color:#438afa;outline:none}
+.wrp-asset-row.selected{background:#e8f3ff;border-color:#136af4;box-shadow:0 0 0 2px #136af41e}
+.wrp-asset-row>i:first-child{font-size:23px;color:#146bf0;min-width:26px}
+.wrp-asset-row-info{display:flex;flex-direction:column;min-width:0;flex:1;gap:3px}
+.wrp-asset-row-info strong{font-size:.94rem;overflow-wrap:anywhere}
+.wrp-asset-row-info small{font-size:.82rem;color:#5b779c;overflow-wrap:anywhere}
+.wrp-asset-selected{font-size:19px;color:#12a866;opacity:0}.wrp-asset-row.selected .wrp-asset-selected{opacity:1}
+.wrp-asset-empty{padding:12px;margin:0;color:#6884a4}
+.wrp-auto-location-banner{display:flex;align-items:center;gap:15px;padding:19px;background:linear-gradient(105deg,#eaf4ff,#dbeafa);border:1px solid #abcdf7;border-radius:15px;margin:12px 0 17px;color:#154276}
+.wrp-auto-location-icon{display:grid;place-items:center;border-radius:11px;background:#d3e7ff;color:#075ed8;width:47px;height:47px;flex-shrink:0;font-size:23px}
+.wrp-auto-location-text{flex:1;min-width:0}.wrp-auto-location-text strong{display:block;color:#103972}.wrp-auto-location-text p{font-weight:700;overflow-wrap:anywhere}.wrp-auto-location-text small{color:#617e9c}
+#wrp-location-controls.wrp-location-locked{opacity:.36;pointer-events:none;filter:grayscale(.65);max-height:195px;overflow:hidden;user-select:none}
+#wrp-location-controls.wrp-location-locked .wrp-map-shell{display:none}
+@media(max-width:680px){.wrp-auto-location-banner{flex-wrap:wrap}.wrp-auto-location-banner .btn{width:100%}}
+
+/* V11: Tek arama alanı ve Demirbaş Listesi ile uyumlu tablo */
+.wrp-asset-searchbox{display:flex;gap:10px;align-items:stretch}
+.wrp-asset-searchbox input{flex:1;min-width:0}
+.wrp-asset-searchbox button{white-space:nowrap}
+.wrp-chosen-asset{display:flex;align-items:center;gap:10px;margin:12px 0;padding:12px 14px;border:1px solid #d2e2f9;background:#edf5ff;border-radius:12px;color:#15477e;font-size:.89rem}
+.wrp-chosen-asset span{flex:1;overflow-wrap:anywhere}
+.wrp-asset-picker-panel{margin:12px 0 18px;border:1px solid #c8dcf5;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 9px 24px rgba(24,82,170,.08)}
+.wrp-picker-heading,.wrp-picker-footer{display:flex;justify-content:space-between;align-items:center;padding:13px 15px;color:#123a70;background:#f2f7ff}
+.wrp-picker-heading span,.wrp-picker-footer span{font-size:.84rem;color:#6280a5}
+.wrp-picker-footer{border-top:1px solid #dce7f6}
+.wrp-picker-footer>div{display:flex;gap:8px}
+.wrp-picker-scroll{overflow:auto;max-height:480px}
+.wrp-picker-table{width:100%;border-collapse:collapse;font-size:.87rem;min-width:720px}
+.wrp-picker-table th{background:#e7f0fd;color:#12457e;padding:13px 12px;text-align:left;font-weight:700;position:sticky;top:0;z-index:1}
+.wrp-picker-table td{padding:13px 12px;border-bottom:1px solid #e3edfa;color:#224369;vertical-align:middle}
+.wrp-picker-table td strong{display:block;color:#113b79;font-size:.9rem}
+.wrp-picker-table td small{display:block;color:#7290b1;margin-top:4px}
+.wrp-picker-table tr:hover td{background:#f1f7ff}
+.wrp-picker-table tr.selected td{background:#e8f3ff}
+@media(max-width:650px){.wrp-asset-searchbox{flex-direction:column}.wrp-asset-searchbox button{width:100%}}
+
+/* V12 – Demirbaş Yönetimi listesini seçici olarak aynı ekranda kullan */
+.wrp-shared-asset-panel { border: 1px solid #cbdffc; border-radius: 14px; padding: 12px; margin-top: 12px; background: #f7fbff; }
+.wrp-shared-asset-panel iframe { display:block; width:100%; min-height: 540px; height: 62vh; border: 1px solid #d7e6fb; background:#f4f8ff; border-radius:10px; }
+@media(max-width:767px) { .wrp-shared-asset-panel iframe { height:70vh; } }
+
+/* V13 - Tek aktif adimli Wizard, var olan tema ve kart gorunumu korunur. */
+#wrp-create .wrp-steps { grid-template-columns:repeat(6,minmax(0,1fr)); }
+#wrp-create .wrp-panel { min-height:330px; margin-bottom:12px; }
+#wrp-create .wrp-panel.d-none { display:none !important; }
+#wrp-create .wrp-panel > h4 { padding:19px 22px 15px; margin:0; border-bottom:1px solid #e3edfa; }
+#wrp-create .wrp-panel > h4 ~ * { margin-left:22px; margin-right:22px; }
+#wrp-create .wrp-panel > h4 + * { margin-top:20px; }
+#wrp-create .wrp-panel > :last-child { margin-bottom:22px; }
+@media(max-width:992px){#wrp-create .wrp-steps{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:550px){#wrp-create .wrp-steps{grid-template-columns:repeat(2,minmax(0,1fr));}}

@@ -1,0 +1,84 @@
+@model MaintenanceManagement.Application.DTOS.WorkFailureCatalogDtos.FailureResultsPoolVm
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Arıza Sonucu Eşleştirmeleri";
+    var available = Model.Results.Where(x => !x.Assigned && x.IsActive).ToList();
+    var assigned = Model.Results.Where(x => x.Assigned).ToList();
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/work-parameters-v5.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/work-failure-catalog-v9.css" asp-append-version="true" />
+}
+<div class="container-fluid wp5-page wf9-page">
+    @await Html.PartialAsync("_Nav", (MaintenanceManagement.Application.DTOs.WorkParameters.WorkParameterIndexVm)ViewBag.NavParameters)
+    <section class="wf9-card">
+        <header class="wf9-heading">
+            <div><div class="wf9-eyebrow">PARAMETRE YÖNETİMİ</div>
+                <h3><i class="fas fa-check-circle"></i> Arıza Sebebi – Arıza Sonucu</h3>
+                <p>Mevcut arıza sonuçlarını farklı sebeplerde kullanın; aynı sonucu her seferinde yeniden oluşturmayın.</p>
+            </div>
+            <span class="wf9-info"><i class="fas fa-link"></i> Bağlantılar silinmez, pasifleştirilir</span>
+        </header>
+        <form method="get" asp-action="Results" class="wf9-selection">
+            <label for="wf9-selected-reason">Arıza sebebi seçiniz</label>
+            <select id="wf9-selected-reason" name="reasonId" class="form-control" onchange="this.form.submit()">
+                <option value="0">Arıza sebebi seçin...</option>
+                @foreach (var item in Model.Reasons) {
+                    <option value="@item.Id" selected="@(Model.SelectedReasonId == item.Id)">@item.Name</option>
+                }
+            </select>
+        </form>
+        @if(Model.SelectedReasonId == 0) {
+            <div class="wf9-empty"><i class="fas fa-hand-pointer"></i> Eşleştirme yapmak için yukarıdan bir arıza sebebi seçin.</div>
+        } else {
+            <div class="wf9-pools">
+                <form id="wf9-available-results" asp-action="MoveFailureResults" method="post" class="wf9-pool" data-pool-form>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="reasonId" value="@Model.SelectedReasonId" />
+                    <input type="hidden" name="assign" value="true" />
+                    <div class="wf9-pool-title"><strong><i class="fas fa-inbox"></i> Eklenebilir Arıza Sonuçları</strong><span>@available.Count</span></div>
+                    <input class="form-control wf9-search" type="search" data-target="wf9-available-results-list" placeholder="Sonuç adına veya kaynağına göre ara..." aria-label="Eklenebilir sonuçlarda ara" />
+                    <select multiple size="10" name="resultIds" id="wf9-available-results-list" class="form-control wf9-list" aria-label="Eklenebilir sonuçlar">
+                        @foreach(var item in available) {
+                            <option value="@item.Id" data-search="@(item.Name + " " + item.Origin)">@item.Name (@item.Origin)</option>
+                        }
+                    </select>
+                </form>
+                <div class="wf9-arrows">
+                    <button type="submit" form="wf9-available-results" class="wf9-arrow wf9-add" title="Seçilileri ata" aria-label="Sonuç ata"><i class="fas fa-arrow-right"></i></button>
+                    <button type="submit" form="wf9-assigned-results" class="wf9-arrow wf9-remove" title="Seçilileri kaldır" aria-label="Sonuç bağlantısını pasifleştir"><i class="fas fa-arrow-left"></i></button>
+                </div>
+                <form id="wf9-assigned-results" asp-action="MoveFailureResults" method="post" class="wf9-pool" data-pool-form>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="reasonId" value="@Model.SelectedReasonId" />
+                    <input type="hidden" name="assign" value="false" />
+                    <div class="wf9-pool-title"><strong><i class="fas fa-check-circle"></i> Atanmış Arıza Sonuçları</strong><span>@assigned.Count</span></div>
+                    <input class="form-control wf9-search" type="search" data-target="wf9-assigned-results-list" placeholder="Atanmış sonuçlarda ara..." aria-label="Atanmış sonuçlarda ara" />
+                    <select multiple size="10" name="resultIds" id="wf9-assigned-results-list" class="form-control wf9-list" aria-label="Atanmış sonuçlar">
+                        @foreach(var item in assigned) {
+                            <option value="@item.Id" data-search="@(item.Name + " " + item.Origin)">@item.Name (@item.Origin)</option>
+                        }
+                    </select>
+                </form>
+            </div>
+        }
+        <details class="wf9-create">
+            <summary><i class="fas fa-plus-circle"></i> Katalogda bulunmayan yeni arıza sonucu oluştur</summary>
+            <form asp-action="CreateResult" method="post" class="wf9-create-form">
+                @Html.AntiForgeryToken()
+                <label>Arıza Sebebi
+                    <select name="WorkFailureReasonId" class="form-control" required>
+                        <option value="">Seçiniz</option>
+                        @foreach(var item in Model.Reasons) { <option value="@item.Id" selected="@(item.Id == Model.SelectedReasonId)">@item.Name</option> }
+                    </select>
+                </label>
+                <label>Yeni Arıza Sonucu
+                    <input name="Name" class="form-control" maxlength="200" required placeholder="Örn. Güç kaynağı değiştirildi" />
+                </label>
+                <label class="wf9-checkbox"><input type="checkbox" name="IsActive" value="true" checked /> Aktif oluştur</label>
+                <button type="submit" class="btn btn-primary">Yeni Sonuç Kaydet</button>
+            </form>
+        </details>
+    </section>
+</div>
+@section Scripts { <script src="~/js/work-failure-catalog-v9.js" asp-append-version="true"></script> }

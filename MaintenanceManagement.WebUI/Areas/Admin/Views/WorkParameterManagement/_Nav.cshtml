@@ -1,0 +1,11 @@
+@model MaintenanceManagement.Application.DTOs.WorkParameters.WorkParameterIndexVm
+@{
+    var a = ViewContext.RouteData.Values["action"]?.ToString() ?? "Types";
+    var links = new[] { ("Types","İş Türleri","fa-layer-group"), ("SubTypes","İş Alt Türleri","fa-sitemap"), ("Organizations","Organizasyon Eşleştirme","fa-building"), ("Roles","Talep / İş Emri Rolleri","fa-user-shield"), ("Reasons","Arıza Sebepleri","fa-exclamation-triangle"), ("Results","Arıza Sonuçları","fa-check-circle") };
+}
+<div class="wp5-heading"><div><div class="wp5-eyebrow">İŞ TALEBİ VE İŞ EMRİ YÖNETİMİ</div><h2>İş Emri Parametreleri</h2><p>Parametreleri ayrı sayfalardan yönetin. Mevcut kayıtlarınızı tekrar oluşturmanız gerekmez.</p></div></div>
+<nav class="wp5-nav" aria-label="İş emri parametre menüsü">
+@foreach(var l in links) {
+    <a class="@(a == l.Item1 ? "wp5-current" : "")" asp-area="Admin" asp-controller="WorkParameterManagement" asp-action="@l.Item1"><i class="fas @l.Item3"></i> @l.Item2</a>
+}
+</nav>

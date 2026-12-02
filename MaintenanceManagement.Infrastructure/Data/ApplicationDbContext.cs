@@ -106,8 +106,48 @@ namespace MaintenanceManagement.Infrastructure.Data
         public DbSet<WorkSubType> WorkSubTypes
         { get; set; } = null!;
 
+        // V5.1/V5.2: Rol ile iş alt türü ilişkisi (işlem izninden bağımsız).
+        public DbSet<WorkSubTypeRoleAssignment> WorkSubTypeRoleAssignments
+        { get; set; } = null!;
+
+        // V7: İş alt türü için rol kapsamı (1=Talep, 2=İş Emri Yürütme).
+        // Mevcut WorkSubTypeRoleAssignment kayıtları korunur.
+        public DbSet<WorkSubTypeRoleScope> WorkSubTypeRoleScopes
+        { get; set; } = null!;
+
+        // V10: İş alt türlerinin farklı iş türlerinde tekrar kullanılabilmesi.
+        // WorkSubType.WorkTypeId ana ilişkisi değiştirilmez.
+        public DbSet<WorkTypeSubTypeLink> WorkTypeSubTypeLinks
+        { get; set; } = null!;
+
+        #region İş Emri Parametre Yönetimi
+
+        // İş alt türü - organizasyon eşleştirmeleri ve varsayılan talep yönü.
+        public DbSet<WorkSubTypeUnitRoute> WorkSubTypeUnitRoutes
+        { get; set; } = null!;
+
+        // İş alt türüne göre arıza sebebi parametreleri.
+        public DbSet<WorkFailureReason> WorkFailureReasons
+        { get; set; } = null!;
+
+        // Arıza sebebine bağlı sonuç parametreleri.
+        public DbSet<WorkResolutionResult> WorkResolutionResults
+        { get; set; } = null!;
+
+        // V9: Mevcut arıza sebeplerinin birden fazla iş alt türünde kullanılması.
+        public DbSet<WorkSubTypeFailureReasonLink> WorkSubTypeFailureReasonLinks
+        { get; set; } = null!;
+
+        // V9: Mevcut arıza sonuçlarının birden fazla arıza sebebinde kullanılması.
+        public DbSet<WorkFailureReasonResultLink> WorkFailureReasonResultLinks
+        { get; set; } = null!;
+
+        #endregion
+
         public DbSet<SiteLocation> SiteLocations
         { get; set; } = null!;
+
+        public DbSet<WorkRequestGeoPoint> WorkRequestGeoPoints { get; set; } = null!;
 
         public DbSet<WorkRequest> WorkRequests
         { get; set; } = null!;
@@ -403,6 +443,21 @@ namespace MaintenanceManagement.Infrastructure.Data
 
             #endregion
 
+
+            // Serbest seçilen harita koordinatları, mevcut SiteLocation kayıtlarından ayrıdır.
+            modelBuilder.Entity<WorkRequestGeoPoint>(entity =>
+            {
+                entity.ToTable("WorkRequestGeoPoints");
+                entity.HasKey(x => x.Id);
+                entity.Property(x => x.Latitude).HasPrecision(10, 7);
+                entity.Property(x => x.Longitude).HasPrecision(10, 7);
+                entity.Property(x => x.Description).HasMaxLength(500);
+                entity.HasIndex(x => x.WorkRequestId).IsUnique();
+                entity.HasOne(x => x.WorkRequest)
+                    .WithMany()
+                    .HasForeignKey(x => x.WorkRequestId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
 
             #region WorkRequestAction Fluent API
 
@@ -851,6 +906,190 @@ namespace MaintenanceManagement.Infrastructure.Data
                 .HasDatabaseName("UX_AssetUsers_OneOpenAssignment")
                 .IsUnique()
                 .HasFilter("[EndDate] IS NULL");
+
+            #endregion
+
+            #region İş Emri Parametre Yönetimi Fluent API
+
+            // İş alt türü birden fazla organizasyona bağlanabilir.
+            // Her alt tür için aktif varsayılan talep yönü en fazla bir olabilir.
+            modelBuilder.Entity<WorkSubTypeUnitRoute>(entity =>
+            {
+                entity.ToTable("WorkSubTypeUnitRoutes");
+                entity.HasKey(x => x.Id);
+
+                entity.HasIndex(x => new { x.WorkSubTypeId, x.UnitId })
+                    .IsUnique();
+
+                entity.HasIndex(x => x.WorkSubTypeId)
+                    .IsUnique()
+                    .HasFilter("[IsActive] = 1 AND [IsDefaultForRequests] = 1");
+
+                entity.HasOne(x => x.WorkSubType)
+                    .WithMany()
+                    .HasForeignKey(x => x.WorkSubTypeId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(x => x.Unit)
+                    .WithMany()
+                    .HasForeignKey(x => x.UnitId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // Arıza sebepleri iş alt türüne bağlıdır.
+            modelBuilder.Entity<WorkFailureReason>(entity =>
+            {
+                entity.ToTable("WorkFailureReasons");
+                entity.HasKey(x => x.Id);
+                entity.Property(x => x.Name).HasMaxLength(150).IsRequired();
+
+                entity.HasIndex(x => new { x.WorkSubTypeId, x.Name })
+                    .IsUnique();
+
+                entity.HasOne(x => x.WorkSubType)
+                    .WithMany()
+                    .HasForeignKey(x => x.WorkSubTypeId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // İşlem sonuçları arıza sebebine bağlıdır.
+            modelBuilder.Entity<WorkResolutionResult>(entity =>
+            {
+                entity.ToTable("WorkResolutionResults");
+                entity.HasKey(x => x.Id);
+                entity.Property(x => x.Name).HasMaxLength(200).IsRequired();
+
+                entity.HasIndex(x => new { x.WorkFailureReasonId, x.Name })
+                    .IsUnique();
+
+                entity.HasOne(x => x.FailureReason)
+                    .WithMany(x => x.Results)
+                    .HasForeignKey(x => x.WorkFailureReasonId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            #endregion
+
+            #region İş Alt Türü - Rol Eşleştirme Fluent API (V5.1/V5.2)
+
+            // Roller mevcut Role tablosundan gelir. İzinler burada tanımlanmaz.
+            // Her rol, aynı iş alt türüne yalnızca bir kez bağlanabilir.
+            modelBuilder.Entity<WorkSubTypeRoleAssignment>(entity =>
+            {
+                entity.ToTable("WorkSubTypeRoleAssignments");
+                entity.HasKey(x => x.Id);
+
+                entity.HasIndex(x => new { x.WorkSubTypeId, x.RoleId })
+                    .IsUnique();
+
+                entity.HasOne(x => x.WorkSubType)
+                    .WithMany()
+                    .HasForeignKey(x => x.WorkSubTypeId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(x => x.Role)
+                    .WithMany()
+                    .HasForeignKey(x => x.RoleId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            #endregion
+
+            #region İş Alt Türü - Rol Kapsamları Fluent API (V7)
+
+            // Talep edebilen roller ile iş emri yürütebilen roller ayrı tutulur.
+            // Scope: 1 = Talep oluşturma, 2 = İş emri yürütme.
+            // Aynı iş alt türü + rol + kapsam için yalnızca bir kayıt bulunur.
+            modelBuilder.Entity<WorkSubTypeRoleScope>(entity =>
+            {
+                entity.ToTable("WorkSubTypeRoleScopes");
+                entity.HasKey(x => x.Id);
+
+                entity.HasIndex(x => new { x.WorkSubTypeId, x.RoleId, x.Scope })
+                    .IsUnique();
+
+                entity.Property(x => x.Scope)
+                    .IsRequired();
+
+                entity.HasOne(x => x.WorkSubType)
+                    .WithMany()
+                    .HasForeignKey(x => x.WorkSubTypeId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(x => x.Role)
+                    .WithMany()
+                    .HasForeignKey(x => x.RoleId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            #endregion
+
+            #region Arıza Sebebi ve Sonucu Ortak Katalog Eşleştirmeleri (V9)
+
+            // Mevcut WorkFailureReason ve WorkResolutionResult kayıtları korunur.
+            // İki yeni ilişki tablosu üzerinden birden fazla yerde kullanılabilirler.
+            modelBuilder.Entity<WorkSubTypeFailureReasonLink>(entity =>
+            {
+                entity.ToTable("WorkSubTypeFailureReasonLinks");
+                entity.HasKey(x => x.Id);
+
+                entity.HasIndex(x => new { x.WorkSubTypeId, x.WorkFailureReasonId })
+                    .IsUnique();
+
+                entity.HasOne<WorkSubType>()
+                    .WithMany()
+                    .HasForeignKey(x => x.WorkSubTypeId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne<WorkFailureReason>()
+                    .WithMany()
+                    .HasForeignKey(x => x.WorkFailureReasonId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<WorkFailureReasonResultLink>(entity =>
+            {
+                entity.ToTable("WorkFailureReasonResultLinks");
+                entity.HasKey(x => x.Id);
+
+                entity.HasIndex(x => new { x.WorkFailureReasonId, x.WorkResolutionResultId })
+                    .IsUnique();
+
+                entity.HasOne<WorkFailureReason>()
+                    .WithMany()
+                    .HasForeignKey(x => x.WorkFailureReasonId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne<WorkResolutionResult>()
+                    .WithMany()
+                    .HasForeignKey(x => x.WorkResolutionResultId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            #endregion
+
+            #region V10 - İş Türü / İş Alt Türü Ek Eşleştirmeleri
+
+            // Var olan WorkType ve WorkSubType kayıtlarına ek ilişki tanımlar.
+            // Ana WorkSubType.WorkTypeId ve V9 katalog ilişkileri korunur.
+            modelBuilder.Entity<WorkTypeSubTypeLink>(entity =>
+            {
+                entity.ToTable("WorkTypeSubTypeLinks");
+                entity.HasKey(x => x.Id);
+
+                entity.HasIndex(x => new { x.WorkTypeId, x.WorkSubTypeId })
+                    .IsUnique();
+
+                entity.HasOne(x => x.WorkType)
+                    .WithMany()
+                    .HasForeignKey(x => x.WorkTypeId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(x => x.WorkSubType)
+                    .WithMany()
+                    .HasForeignKey(x => x.WorkSubTypeId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
 
             #endregion
 

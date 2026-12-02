@@ -223,7 +223,31 @@ namespace MaintenanceManagement.Infrastructure.DependencyInjection
 
             services.AddScoped<IAssetCatalogService, AssetCatalogService>();
 
+            services.AddScoped<IWorkParameterService, WorkParameterService>();
+
+            services.AddScoped<
+    IWorkSubTypeRoleAssignmentService,
+    WorkSubTypeRoleAssignmentService>();
+
+
+
+            services.AddScoped<IGlobalRoleService, GlobalRoleService>();
+
+            services.AddScoped<
+     IWorkAccessV7Service,
+     WorkAccessV7Service>();
+
+            services.AddScoped<IWorkFailureCatalogService, WorkFailureCatalogService>();
+
+            services.AddScoped<IWorkTypeSubTypeCatalogService, WorkTypeSubTypeCatalogService>();
+
+            services.AddScoped<
+    IWorkRequestPortalService,
+    WorkRequestPortalService>();
+
             return services;
+
+
         }
     }
 }

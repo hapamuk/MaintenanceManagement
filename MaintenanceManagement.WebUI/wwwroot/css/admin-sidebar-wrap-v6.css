@@ -1,0 +1,6 @@
+/* Çok uzun yönetim menüsü adları için güvenli sarma; sidebar boyutu ve ana tasarım korunur. */
+#accordionSidebar .collapse-inner{max-width:100%;overflow:hidden;box-sizing:border-box}
+#accordionSidebar .collapse-inner .collapse-item{display:block;max-width:100%;min-width:0;white-space:normal!important;overflow-wrap:anywhere;word-break:normal;line-height:1.4;padding-top:.55rem;padding-bottom:.55rem;box-sizing:border-box}
+#accordionSidebar .collapse-inner .collapse-item i{vertical-align:middle}
+#accordionSidebar .nav-link span{white-space:normal;overflow-wrap:anywhere}
+@media (min-width:768px){#accordionSidebar:not(.toggled) .collapse-inner{width:auto;max-width:calc(100% - 1rem);margin-left:.5rem;margin-right:.5rem}}

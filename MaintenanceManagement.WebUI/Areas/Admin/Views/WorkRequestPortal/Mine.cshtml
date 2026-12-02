@@ -1,0 +1,60 @@
+@using MaintenanceManagement.Application.DTOs.WorkRequests
+@model IReadOnlyList<PortalRequestRow>
+@{
+    ViewData["Title"] = "Taleplerim";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/work-request-portal.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/work-request-status-v14.css" asp-append-version="true" />
+}
+<div class="wrp container-fluid py-3 wrp-v14">
+    <div class="wrp-hero">
+        <i class="fas fa-clipboard-list fa-2x text-primary"></i>
+        <div><h2>Girdiğim İş Talepleri</h2><p>İş türü, iş alt türü, organizasyon ve güncel durum bilgilerini takip edin.</p></div>
+        <a class="btn btn-primary ml-auto" asp-area="Admin" asp-controller="WorkRequestPortal" asp-action="Create"><i class="fas fa-plus mr-1"></i> Yeni Talep</a>
+    </div>
+    <div class="wrp-panel p-3">
+        <div class="wrp-v14-filter mb-3"><i class="fas fa-search"></i><input id="wrp-search" type="search" class="form-control" aria-label="Talep ara" placeholder="Talep numarası, iş türü, alt tür veya organizasyon ara..." /></div>
+        <div class="table-responsive">
+            <table class="table table-hover wrp-v14-table" id="wrp-table">
+                <thead><tr><th>Talep No</th><th>İş Türü</th><th>İş Alt Türü</th><th>Organizasyon</th><th>Durum</th><th>Tarih</th><th>İşlem</th></tr></thead>
+                <tbody>
+                @foreach (var x in Model)
+                {
+                    <tr>
+                        <td><strong>@x.Number</strong></td>
+                        <td>@(string.IsNullOrWhiteSpace(x.TypeName) ? "Belirtilmedi" : x.TypeName)</td>
+                        <td>@x.SubTypeName</td>
+                        <td>@x.UnitName</td>
+                        <td><span class="wrp-status-pill @PortalRequestStatusDisplay.CssClass(x.Status, x.IsSubmitted)">@PortalRequestStatusDisplay.Label(x.Status, x.IsSubmitted)</span></td>
+                        <td class="text-nowrap">@x.Date.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                        <td><a class="btn btn-sm btn-outline-primary" asp-area="Admin" asp-controller="WorkRequestPortal" asp-action="Details" asp-route-id="@x.Id">Detay <i class="fas fa-arrow-right ml-1"></i></a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.Count == 0) { <div class="wrp-v14-empty"><i class="far fa-folder-open"></i> Henüz iş talebi bulunmuyor.</div> }
+        <div class="wrp-v14-empty" id="wrp-no-search-result" hidden>Aramanıza uygun talep bulunamadı.</div>
+    </div>
+</div>
+@section Scripts {
+<script>
+(() => {
+ const input = document.getElementById('wrp-search');
+ const rows = [...document.querySelectorAll('#wrp-table tbody tr')];
+ const empty = document.getElementById('wrp-no-search-result');
+ input?.addEventListener('input', () => {
+   const q = input.value.toLocaleLowerCase('tr-TR').trim();
+   let visible = 0;
+   for(const row of rows) {
+     const match = row.textContent.toLocaleLowerCase('tr-TR').includes(q);
+     row.hidden = !match;
+     if(match) visible++;
+   }
+   if(empty) empty.hidden = visible > 0 || rows.length === 0;
+ });
+})();
+</script>
+}

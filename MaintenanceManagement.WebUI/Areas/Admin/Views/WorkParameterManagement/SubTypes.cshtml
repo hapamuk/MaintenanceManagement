@@ -1,0 +1,85 @@
+@model MaintenanceManagement.Application.DTOs.WorkParameters.WorkParameterIndexVm
+@using MaintenanceManagement.Application.DTOS.WorkTypeCatalogDtos
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "İş Emri Parametreleri";
+    var pool = ViewBag.SubTypePool as WorkTypeSubTypePoolVm;
+}
+@section Styles { <link rel="stylesheet" href="~/css/work-parameters-v5.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/work-type-subtype-v10.css" asp-append-version="true" /> }
+<div class="container-fluid wp5-page">
+    @await Html.PartialAsync("_Nav", Model)
+@{var selectedType = Context.Request.Query["typeId"].ToString();}
+<section class="wp5-card"><div class="wp5-card-head"><div><h3>İş Alt Türü Tanımları</h3><p>Yeni bir alt tür oluşturabilir veya mevcut alt türü başka bir iş türünde yeniden kullanabilirsiniz.</p></div></div>
+@if (pool != null)
+{
+<section class="wts10-card" aria-label="Mevcut alt türleri iş türüne bağla">
+  <div class="wts10-head">
+    <div><h4>Mevcut İş Alt Türünü Bağla</h4>
+      <p>Aynı alt türü tekrar tanımlamadan başka iş türlerine bağlayın. Ana iş türü bağlantısı korunur.</p></div>
+  </div>
+  <form method="get" asp-action="SubTypes" class="wts10-type-form">
+    <label for="wts10-type">İş Türü</label>
+    <select id="wts10-type" name="typeId" class="form-control" onchange="this.form.submit()">
+      @foreach (var t in pool.Types)
+      {
+        <option value="@t.Id" selected="@(t.Id == pool.SelectedWorkTypeId)">@t.Name</option>
+      }
+    </select>
+  </form>
+  @if (pool.SelectedWorkTypeId > 0)
+  {
+    <div class="wts10-columns">
+      <form asp-action="MoveSubTypes" method="post" class="wts10-pool">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="typeId" value="@pool.SelectedWorkTypeId" />
+        <input type="hidden" name="assign" value="true" />
+        <div class="wts10-pool-title">Atanmamış Alt Türler <span>@pool.Available.Count</span></div>
+        <input class="form-control wts10-search" type="search" placeholder="İş türü veya alt türü ara..." aria-label="Atanmamışlarda ara" />
+        <select name="subTypeIds" multiple size="9" class="form-control wts10-select" aria-label="Atanmamış alt türler">
+          @foreach (var item in pool.Available)
+          {
+            <option value="@item.Id">@item.OriginalTypeName / @item.Name</option>
+          }
+        </select>
+        <button type="submit" class="btn btn-primary wts10-button"><i class="fas fa-arrow-right"></i> Seçilenleri Ekle</button>
+      </form>
+      <div class="wts10-center"><i class="fas fa-arrows-alt-h"></i></div>
+      <form asp-action="MoveSubTypes" method="post" class="wts10-pool">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="typeId" value="@pool.SelectedWorkTypeId" />
+        <input type="hidden" name="assign" value="false" />
+        <div class="wts10-pool-title">Atanmış Alt Türler <span>@pool.Assigned.Count</span></div>
+        <input class="form-control wts10-search" type="search" placeholder="İş türü veya alt türü ara..." aria-label="Atanmışlarda ara" />
+        <select name="subTypeIds" multiple size="9" class="form-control wts10-select" aria-label="Atanmış alt türler">
+          @foreach (var item in pool.Assigned)
+          {
+            <option value="@item.Id" disabled="@item.IsPrimary">@item.OriginalTypeName / @item.Name @(item.IsPrimary ? "(Ana bağ)" : "")</option>
+          }
+        </select>
+        <button type="submit" class="btn btn-outline-danger wts10-button"><i class="fas fa-arrow-left"></i> Seçilenleri Kaldır</button>
+      </form>
+    </div>
+    <div class="wts10-note">"Ana bağ" olarak gösterilen bağlantılar mevcut WorkSubType.WorkTypeId ilişkisini korumak için kaldırılamaz. Ek bağlantılar pasifleştirilir, silinmez.</div>
+  }
+</section>
+}
+<div class="wts10-divider"><span>Yeni bir alt tür tanımlamak istiyorum</span></div>
+<form asp-action="CreateSubType" method="post" class="wp5-create">@Html.AntiForgeryToken()
+<div><label>Bağlı İş Türü</label><select name="WorkTypeId" class="form-control wp5-filter-type" required><option value="">İş türü seçiniz</option>
+@foreach(var type in Model.WorkTypes.Where(x=>x.IsActive)){<option value="@type.Id" selected="@(selectedType==type.Id.ToString())">@type.Name</option>}
+</select></div><div><label>Yeni İş Alt Türü</label><input name="Name" maxlength="150" class="form-control" placeholder="Ör. Monitör Arızası" required/></div>
+<label class="wp5-check"><input type="checkbox" name="IsActive" value="true"/> Aktif oluştur</label><button class="btn btn-primary" type="submit">Alt Tür Ekle</button></form>
+<div class="wp5-filter"><label>Listede iş türüne göre filtrele</label><select class="form-control" data-filter-rows="subtype"><option value="">Tüm iş türleri</option>@foreach(var type in Model.WorkTypes){<option value="@type.Id" selected="@(selectedType==type.Id.ToString())">@type.Name</option>}</select></div>
+<div class="table-responsive"><table class="table wp5-table"><thead><tr><th>İş Türü</th><th>Alt Tür</th><th>Durum</th><th>Düzenle</th><th>Durum Değiştir</th><th>Devam</th></tr></thead><tbody>
+@foreach(var item in Model.WorkSubTypes){var parent=Model.WorkTypes.FirstOrDefault(x=>x.Id==item.ParentId);<tr data-subtype="@item.ParentId"><td>@parent?.Name</td><td><strong>@item.Name</strong></td><td><span class="wp5-state @(item.IsActive?"yes":"no")">@(item.IsActive?"Aktif":"Pasif")</span></td><td><form asp-action="Rename" method="post" class="wp5-rename">@Html.AntiForgeryToken()
+<input type="hidden" name="Kind" value="subtypes"/><input type="hidden" name="Id" value="@item.Id"/><input type="hidden" name="returnPage" value="SubTypes"/>
+<input type="hidden" name="TypeId" value="@(item.ParentId ?? 0)"/><input type="hidden" name="SubTypeId" value="0"/><input type="hidden" name="ReasonId" value="0"/>
+<input name="Name" value="@item.Name" maxlength="200" required class="form-control form-control-sm" aria-label="Tanımı düzenle"/>
+<button type="submit" class="btn btn-sm btn-outline-primary" title="Değişikliği kaydet"><i class="fas fa-save"></i></button></form></td><td><form asp-action="Status" method="post" class="wp5-inline">@Html.AntiForgeryToken()
+<input type="hidden" name="kind" value="subtypes"/><input type="hidden" name="id" value="@item.Id"/><input type="hidden" name="returnPage" value="SubTypes"/>
+<input type="hidden" name="typeId" value="@(item.ParentId ?? 0)"/><input type="hidden" name="subTypeId" value="0"/><input type="hidden" name="reasonId" value="0"/>
+<input type="hidden" name="isActive" value="@(!item.IsActive ? "true" : "false")"/>
+<button type="submit" class="wp5-toggle @(item.IsActive ? "is-on" : "")" aria-label="Durum değiştir" title="@(item.IsActive ? "Pasifleştir" : "Aktifleştir")"><span></span></button>
+</form></td><td><a asp-action="Organizations" asp-route-subTypeId="@item.Id" class="btn btn-sm btn-outline-primary">Organizasyonlar</a></td></tr>}
+</tbody></table></div></section></div>
+@section Scripts { <script src="~/js/work-parameters-v5.js" asp-append-version="true"></script><script src="~/js/work-type-subtype-v10.js" asp-append-version="true"></script> }
