@@ -1,0 +1,10 @@
+/* V18: yalnızca birleşik detay bileşenleri */
+.wrmon18 .wrmon18-timeline {max-height:600px;overflow:auto}
+.wrmon18 .wrmon18-event {position:relative;padding:0 0 1.1rem 1.25rem;border-left:2px solid #bfd5fb;margin-left:.35rem}
+.wrmon18 .wrmon18-event::before {content:"";position:absolute;left:-6px;top:3px;width:10px;height:10px;background:#2675e8;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #bfd5fb}
+.wrmon18 .wrmon18-event strong{display:block;color:#153c78;font-weight:800;font-size:.9rem}
+.wrmon18 .wrmon18-event small{display:block;color:#6480aa;margin:.25rem 0}
+.wrmon18 .wrmon18-event p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem}
+.wrmon18 .wrmon18-order {background:#e2f7ec;color:#075c37;border-radius:10px;padding:12px;overflow-wrap:anywhere}
+
+.wrmon18 .wrmon18-attachment {display:flex;align-items:center;justify-content:space-between;gap:1rem;border:1px solid #dce8ff;border-radius:8px;padding:.65rem .8rem;margin:.5rem 0;overflow-wrap:anywhere}

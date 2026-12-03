@@ -245,6 +245,21 @@ namespace MaintenanceManagement.Infrastructure.DependencyInjection
     IWorkRequestPortalService,
     WorkRequestPortalService>();
 
+
+            services.AddScoped<
+    IWorkRequestMonitorService,
+    WorkRequestMonitorService>();
+
+
+            services.AddScoped<
+IWorkOrderWorkflowService,
+WorkOrderWorkflowService>();
+
+
+            services.AddScoped<ITeamManagementService, TeamManagementService>();
+
+            services.AddScoped<IWorkOrderNumberService, WorkOrderNumberService>();
+
             return services;
 
 

@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using MaintenanceManagement.Application.DTOS.WorkOrdersDtos;
 using MaintenanceManagement.Application.Interfaces;
 using MaintenanceManagement.Application.Interfaces.Repositories;
@@ -43,6 +43,7 @@ namespace MaintenanceManagement.Application.Services
         private readonly IRoleWorkSubTypePermissionService
             _roleWorkSubTypePermissionService;
         private readonly IMapper _mapper;
+        private readonly IWorkOrderNumberService _numberService;
 
         #endregion
 
@@ -59,7 +60,8 @@ namespace MaintenanceManagement.Application.Services
             IUserRepository userRepository,
             IRoleWorkSubTypePermissionService
                 roleWorkSubTypePermissionService,
-            IMapper mapper)
+            IMapper mapper,
+            IWorkOrderNumberService numberService)
         {
             _workOrderRepository = workOrderRepository;
             _unitRepository = unitRepository;
@@ -72,6 +74,7 @@ namespace MaintenanceManagement.Application.Services
             _roleWorkSubTypePermissionService =
                 roleWorkSubTypePermissionService;
             _mapper = mapper;
+            _numberService = numberService;
         }
 
         #endregion
@@ -432,8 +435,7 @@ namespace MaintenanceManagement.Application.Services
                 cancellationToken);
 
             string workOrderNumber =
-                await GenerateUniqueWorkOrderNumberAsync(
-                    cancellationToken);
+                await _numberService.NextAsync(cancellationToken);
 
             var workOrder = _mapper.Map<WorkOrder>(dto);
 
@@ -471,6 +473,11 @@ namespace MaintenanceManagement.Application.Services
                     workOrder,
                     cancellationToken);
 
+            // Repository ilk kaydı ve başlangıç geçmişini oluşturduktan sonra
+            // WorkOrder.Id üzerinden kalıcı numaraya geçilir.
+            // Repository kendi transaction'ını bağımsız commit ediyorsa bu iki adım
+            // atomik değildir; aşağıdaki kurulum notunu mutlaka okuyun.
+            await _numberService.FinalizeAsync(createdWorkOrder.Id, cancellationToken);
             return createdWorkOrder.Id;
         }
 
@@ -1230,32 +1237,8 @@ namespace MaintenanceManagement.Application.Services
         /// Benzersiz iş emri numarası üretir.
         /// Veritabanında ayrıca unique index olmalıdır.
         /// </summary>
-        private async Task<string> GenerateUniqueWorkOrderNumberAsync(
-            CancellationToken cancellationToken)
-        {
-            for (int attempt = 0; attempt < 5; attempt++)
-            {
-                string number =
-                    $"ISE-{DateTime.UtcNow:yyyyMMdd}-" +
-                    Guid.NewGuid()
-                        .ToString("N")[..12]
-                        .ToUpperInvariant();
+        // İş emri numarası ortak IWorkOrderNumberService üzerinden üretilir.
 
-                bool exists = await _workOrderRepository
-                    .ExistsWorkOrderNumberAsync(
-                        number,
-                        null,
-                        cancellationToken);
-
-                if (!exists)
-                {
-                    return number;
-                }
-            }
-
-            throw new InvalidOperationException(
-                "Benzersiz iş emri numarası üretilemedi.");
-        }
 
         #endregion
     }

@@ -1,0 +1,79 @@
+@using MaintenanceManagement.Application.DTOs.WorkRequests
+@model WorkRequestMonitorDetails
+@{
+    ViewData["Title"] = "İş Talebi Detayı";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/work-request-monitor.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/work-request-monitor-detail-v18.css" asp-append-version="true" />
+}
+<div class="wrmon container-fluid py-3 wrmon18">
+  <header class="wrmon-header"><div><div class="wrmon-eyebrow">İŞ TALEPLERİ / İZLEME / DETAY</div>
+    <h1><i class="fas fa-clipboard-check"></i> İş Talebi @Model.Request.Number</h1>
+    <p>@Model.Request.WorkType · @Model.Request.WorkSubType · @Model.Request.ResponsibleUnit</p></div>
+    <span class="wrmon-pill @(Model.Request.Status == "Yeni" ? "is-new" : Model.Request.Status == "İş Emrine Dönüştürüldü" ? "is-done" : "is-closed")">@Model.Request.Status</span>
+  </header>
+  @if (TempData["ReviewError"] is string err) { <div class="alert alert-danger" role="alert">@err</div> }
+  @if (TempData["ReviewSuccess"] is string ok) { <div class="alert alert-success" role="status">@ok</div> }
+  <div class="row">
+    <div class="col-xl-8 mb-3"><section class="wrmon-panel h-100">
+      <div class="wrmon-panel-head"><h2><i class="fas fa-clipboard-list mr-2"></i>Talep Bilgileri</h2><strong>@Model.Request.Number</strong></div>
+      <div class="wrmon-detail">
+        <div><label>Gönderen Organizasyon</label><strong>@Model.Request.RequesterUnit</strong></div>
+        <div><label>Sorumlu Organizasyon</label><strong>@Model.Request.ResponsibleUnit</strong></div>
+        <div><label>Talep Sahibi</label><strong>@Model.RequesterName</strong></div>
+        <div><label>İş Türü / İş Alt Türü</label><strong>@Model.Request.WorkType / @Model.Request.WorkSubType</strong></div>
+        <div><label>Konum</label><strong>@Model.Request.Location</strong></div>
+        <div><label>Demirbaş</label><strong>@(Model.Request.Asset ?? "Seçilmedi") @if(!string.IsNullOrWhiteSpace(Model.Request.Barcode)){<span>· Barkod @Model.Request.Barcode</span>}</strong></div>
+      </div>
+      <div class="wrmon-description"><h3>Açıklama</h3><p>@Model.Description</p></div>
+      <div class="wrmon-description"><h3><i class="fas fa-paperclip mr-1"></i>Ek Dosyalar (@Model.Attachments.Count)</h3>
+        @if (Model.Attachments.Count == 0) { <p class="text-muted">Bu talebe eklenmiş dosya bulunmuyor.</p> }
+        else { foreach (var file in Model.Attachments) {
+          <div class="wrmon18-attachment"><span><i class="fas fa-file-alt text-primary mr-2"></i>@file.OriginalName <small class="text-muted">(@Math.Round(file.Size / 1048576.0, 2) MB)</small></span>
+          <a class="btn btn-sm btn-outline-primary" asp-area="Admin" asp-controller="WorkRequestMonitor" asp-action="Attachment" asp-route-id="@Model.Request.Id" asp-route-name="@file.StoredName"><i class="fas fa-download mr-1"></i>İndir</a></div>
+        } }
+      </div>
+    </section></div>
+    <div class="col-xl-4 mb-3">
+      <section class="wrmon-panel mb-3">
+        <div class="wrmon-panel-head"><h2><i class="fas fa-history mr-2"></i>Süreç Hareketleri</h2></div>
+        <div class="p-3 wrmon18-timeline">
+          @foreach (var entry in Model.Timeline) {
+            <div class="wrmon18-event"><strong>@entry.Label</strong>
+              <small><i class="far fa-calendar-alt mr-1"></i>@entry.Date.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+              <p>@entry.Description</p>
+            </div>
+          }
+          @if (!string.IsNullOrWhiteSpace(Model.Request.WorkOrderNumber)) {
+            <div class="wrmon18-order"><i class="fas fa-tools mr-1"></i><b>Oluşan İş Emri:</b> <strong>@Model.Request.WorkOrderNumber</strong></div>
+          }
+        </div>
+      </section>
+      @if (Model.CanEvaluate) {
+      <section class="wrmon-panel">
+        <div class="wrmon-panel-head"><h2><i class="fas fa-cogs mr-2"></i>Talebi Değerlendir</h2></div>
+        <div class="p-3">
+          <form asp-area="Admin" asp-controller="WorkRequestReview" asp-action="AddNote" method="post" class="mb-3">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="RequestId" value="@Model.Request.Id" />
+            <label for="review-note">Değerlendirme Notu</label>
+            <textarea id="review-note" name="Note" maxlength="1500" class="form-control mb-2" rows="3" required></textarea>
+            <button type="submit" class="btn btn-outline-primary btn-block">Notu Kaydet</button>
+          </form>
+          <form asp-area="Admin" asp-controller="WorkRequestReview" asp-action="Cancel" method="post" onsubmit="return confirm('Talebi iptal etmek istiyor musunuz?');">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="RequestId" value="@Model.Request.Id" />
+            <label for="review-reason">İptal Gerekçesi</label>
+            <textarea id="review-reason" name="Note" maxlength="1500" class="form-control mb-2" rows="2" required></textarea>
+            <button type="submit" class="btn btn-outline-danger btn-block">Talebi İptal Et</button>
+          </form>
+          <a asp-area="Admin" asp-controller="WorkOrderWorkflow" asp-action="Convert" asp-route-id="@Model.Request.Id" class="btn btn-primary btn-block mt-3"><i class="fas fa-tools mr-2"></i>İş Emrine Dönüştür</a>
+        </div>
+      </section>
+      }
+    </div>
+  </div>
+  <a asp-area="Admin" asp-controller="WorkRequestMonitor" asp-action="Index" class="btn btn-outline-primary"><i class="fas fa-arrow-left mr-1"></i>İş Talebi İzleme</a>
+</div>

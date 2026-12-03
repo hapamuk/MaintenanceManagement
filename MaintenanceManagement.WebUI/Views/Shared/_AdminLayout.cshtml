@@ -39,8 +39,14 @@
     // Birim Yönetimi
     bool isUnitManagement = controller == "Unit";
 
+    // Takım Yönetimi (TeamController)
+    bool isTeamManagement = controller == "Team" || controller == "TeamMember";
+
     // İş Talebi Yönetimi
-    bool isWorkRequestManagement = controller == "WorkRequestPortal";
+    bool isWorkRequestManagement =
+        controller == "WorkRequestPortal" ||
+        controller == "WorkRequestMonitor" ||
+        controller == "WorkRequestReview";
 
     bool isProfile =
         controller == "User" &&
@@ -608,6 +614,35 @@
 
 
             <!-- ===================================== -->
+            <!-- TAKIM YÖNETİMİ - MEVCUT TEMA KORUNUR -->
+            <!-- ===================================== -->
+            <li class="nav-item @(isTeamManagement ? "active" : "")">
+                <a class="nav-link @(isTeamManagement ? "" : "collapsed")"
+                   href="#" data-toggle="collapse" data-target="#collapseTeams"
+                   aria-expanded="@(isTeamManagement ? "true" : "false")"
+                   aria-controls="collapseTeams">
+                    <i class="fas fa-fw fa-users-cog"></i>
+                    <span>Takım Yönetimi</span>
+                </a>
+                <div id="collapseTeams" class="collapse @(isTeamManagement ? "show" : "")"
+                     data-parent="#accordionSidebar">
+                    <div class="bg-white py-2 collapse-inner rounded">
+                        <h6 class="collapse-header">Takım İşlemleri</h6>
+                        <a class="collapse-item @(controller == "Team" && action == "Index" ? "active" : "")"
+                           asp-area="Admin" asp-controller="Team" asp-action="Index">
+                            <i class="fas fa-list fa-fw mr-1 text-primary"></i>
+                            Takım Listesi
+                        </a>
+                        <a class="collapse-item @(controller == "Team" && action == "Create" ? "active" : "")"
+                           asp-area="Admin" asp-controller="Team" asp-action="Create">
+                            <i class="fas fa-plus-circle fa-fw mr-1 text-primary"></i>
+                            Takım Oluştur
+                        </a>
+                    </div>
+                </div>
+            </li>
+
+            <!-- ===================================== -->
             <!-- İŞ EMRİ YÖNETİMİ - V7 ORGANİZASYON HAVUZLARI VE ROL KAPSAMLARI -->
             <!-- ===================================== -->
             <li class="nav-item @(isWorkParameterManagement ? "active" : "")">
@@ -695,20 +730,13 @@
                             İş Talebi Oluştur
                         </a>
 
-                        <a class="collapse-item @(isWorkRequestManagement && action == "Mine" ? "active" : "")"
+                        @* V15: İş Talebi İzleme; mevcut menü ve collapse davranışı korunur. *@
+                        <a class="collapse-item @(controller == "WorkRequestMonitor" ? "active" : "")"
                            asp-area="Admin"
-                           asp-controller="WorkRequestPortal"
-                           asp-action="Mine">
-                            <i class="fas fa-list-alt fa-fw mr-1 text-primary"></i>
-                            Taleplerim
-                        </a>
-
-                        <a class="collapse-item @(isWorkRequestManagement && action == "Incoming" ? "active" : "")"
-                           asp-area="Admin"
-                           asp-controller="WorkRequestPortal"
-                           asp-action="Incoming">
-                            <i class="fas fa-inbox fa-fw mr-1 text-primary"></i>
-                            Gelen İş Talepleri
+                           asp-controller="WorkRequestMonitor"
+                           asp-action="Index">
+                            <i class="fas fa-clipboard-check fa-fw mr-1 text-primary"></i>
+                            İş Talebi İzleme
                         </a>
                     </div>
                 </div>

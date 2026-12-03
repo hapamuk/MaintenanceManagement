@@ -112,7 +112,8 @@ namespace MaintenanceManagement.Application.DependencyInjection
     IWarehouseRegistrationService,
     WarehouseRegistrationService>();
 
-            
+  
+
 
             return services;
         }

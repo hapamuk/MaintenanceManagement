@@ -1,4 +1,5 @@
 ﻿using MaintenanceManagement.Application.Interfaces;
+using MaintenanceManagement.Application.Interfaces.Services;
 using MaintenanceManagement.Domain.Entities;
 using MaintenanceManagement.Domain.Enums;
 using MaintenanceManagement.Infrastructure.Data;
@@ -16,10 +17,14 @@ namespace MaintenanceManagement.Infrastructure.Repositories
         GenericRepository<WorkOrder>,
         IWorkOrderRepository
     {
+        private readonly IWorkOrderNumberService _numberService;
+
         public WorkOrderRepository(
-            ApplicationDbContext context)
+            ApplicationDbContext context,
+            IWorkOrderNumberService numberService)
             : base(context)
         {
+            _numberService = numberService ?? throw new ArgumentNullException(nameof(numberService));
         }
 
         /// <summary>
@@ -622,6 +627,14 @@ namespace MaintenanceManagement.Infrastructure.Repositories
                     cancellationToken);
 
                 await _context.SaveChangesAsync(
+                    cancellationToken);
+
+                // V19: SQL SEQUENCE kullanmadan, veritabanının verdiği Id ile
+                // nihai ISE-YIL-ID numarasını transaction kapanmadan yaz.
+                // IWorkOrderNumberService.FinalizeAsync aynı DbContext üzerinde
+                // çalışır. Bir hata olursa iş emri ve geçmiş birlikte geri alınır.
+                workOrder.WorkOrderNumber = await _numberService.FinalizeAsync(
+                    workOrder.Id,
                     cancellationToken);
 
                 // Oluşan WorkOrder.Id ile

@@ -1,0 +1,74 @@
+@using MaintenanceManagement.Application.DTOs.WorkRequests
+@model WorkRequestMonitorPage
+@{
+    ViewData["Title"] = "İş Talebi İzleme";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    string Link(int page, string? status = null) => Url.Action("Index", "WorkRequestMonitor", new {
+        area="Admin", page, pageSize=Model.Filter.PageSize, search=Model.Filter.Search,
+        scope=Model.Filter.Scope, status=status ?? Model.Filter.Status
+    }) ?? "#";
+    string scopeTitle = Model.Filter.Scope switch {
+        "unit" => "Birimime Gelen Talepler", "children" => "Alt Birimlere Gelen Talepler", _ => "Oluşturduğum Talepler"
+    };
+}
+@section Styles { <link rel="stylesheet" href="~/css/work-request-monitor.css" asp-append-version="true" /> }
+<div class="wrmon container-fluid py-3">
+    <header class="wrmon-header">
+        <div>
+            <div class="wrmon-eyebrow">İŞ TALEBİ YÖNETİMİ / MERKEZİ İZLEME</div>
+            <h1><i class="fas fa-clipboard-list"></i> İş Talebi İzleme</h1>
+            <p><strong>@Model.UnitName</strong> · Talep oluşturma ve organizasyon bazlı izleme</p>
+        </div>
+        <a class="btn btn-primary" asp-area="Admin" asp-controller="WorkRequestPortal" asp-action="Create"><i class="fas fa-plus-circle mr-1"></i> Yeni İş Talebi</a>
+    </header>
+    <nav class="wrmon-scope-nav" aria-label="İş talebi kapsamı">
+        <a class="wrmon-scope @(Model.Filter.Scope == "mine" ? "selected" : "")" href="@Url.Action("Index", "WorkRequestMonitor", new { area="Admin", scope="mine" })"><i class="fas fa-user-edit"></i> Oluşturduğum Talepler</a>
+        <a class="wrmon-scope @(Model.Filter.Scope == "unit" ? "selected" : "")" href="@Url.Action("Index", "WorkRequestMonitor", new { area="Admin", scope="unit" })"><i class="fas fa-inbox"></i> Birimime Gelen Talepler</a>
+        <a class="wrmon-scope @(Model.Filter.Scope == "children" ? "selected" : "")" href="@Url.Action("Index", "WorkRequestMonitor", new { area="Admin", scope="children" })"><i class="fas fa-sitemap"></i> Alt Birimlere Gelen Talepler</a>
+    </nav>
+    <div class="wrmon-kpis">
+        <a href="@Link(1, "all")" class="wrmon-kpi"><small>Kapsamdaki Toplam</small><strong>@Model.ScopeTotal</strong><i class="fas fa-layer-group"></i></a>
+        <a href="@Link(1, "new")" class="wrmon-kpi"><small>Yeni</small><strong>@Model.NewCount</strong><i class="far fa-clock"></i></a>
+        <a href="@Link(1, "converted")" class="wrmon-kpi"><small>İş Emrine Dönüştürüldü</small><strong>@Model.ConvertedCount</strong><i class="fas fa-tools"></i></a>
+        <a href="@Link(1, "closed")" class="wrmon-kpi"><small>İptal / Ret</small><strong>@Model.ClosedCount</strong><i class="fas fa-ban"></i></a>
+    </div>
+    <section class="wrmon-panel">
+        <div class="wrmon-panel-head"><h2>@scopeTitle</h2><span>Arama sonucu: @Model.Total kayıt</span></div>
+        <form method="get" asp-area="Admin" asp-controller="WorkRequestMonitor" asp-action="Index" class="wrmon-filters">
+            <input type="hidden" name="scope" value="@Model.Filter.Scope" />
+            <input name="search" class="form-control" value="@Model.Filter.Search" maxlength="100" placeholder="Talep no, başlık, açıklama, organizasyon veya iş türü ara..." />
+            <select name="status" class="form-control">
+                <option value="">Tüm Durumlar</option>
+                @if (Model.Filter.Scope == "mine") { <option value="draft" selected="@(Model.Filter.Status == "draft")">Taslak</option> }
+                <option value="new" selected="@(Model.Filter.Status == "new")">Yeni</option>
+                <option value="converted" selected="@(Model.Filter.Status == "converted")">İş Emrine Dönüştürüldü</option>
+                <option value="closed" selected="@(Model.Filter.Status == "closed")">İptal / Ret</option>
+            </select>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-search mr-1"></i> Filtrele</button>
+        </form>
+        @if (Model.Filter.Scope == "children") {
+            <div class="alert alert-info mx-3 mb-2 py-2"><i class="fas fa-info-circle mr-1"></i> Alt birim talepleri tüm alt seviyelerde görüntülenir. Değerlendirme işlemleri şimdilik yalnızca kendi sorumlu biriminizde yapılabilir.</div>
+        }
+        <div class="table-responsive"><table class="table wrmon-table">
+            <thead><tr><th>Talep No / Tarih</th><th>Gönderen Organizasyon</th><th>Sorumlu Organizasyon</th><th>İş Türü / Alt Türü</th><th>İş Emri No</th><th>Durum</th><th>İşlem</th></tr></thead>
+            <tbody>
+            @foreach (var x in Model.Items) {
+                <tr>
+                    <td><strong>@x.Number</strong><small>@x.RequestedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small></td>
+                    <td>@x.RequesterUnit</td><td>@x.ResponsibleUnit</td>
+                    <td><strong>@x.WorkType</strong><small>@x.WorkSubType</small></td>
+                    <td>@(string.IsNullOrWhiteSpace(x.WorkOrderNumber) ? "—" : x.WorkOrderNumber)</td>
+                    <td><span class="wrmon-pill @(x.Status == "Yeni" ? "is-new" : x.Status == "İş Emrine Dönüştürüldü" ? "is-done" : "is-closed")">@x.Status</span></td>
+                    <td><a asp-area="Admin" asp-controller="WorkRequestMonitor" asp-action="Details" asp-route-id="@x.Id" class="btn btn-sm btn-outline-primary">@(x.CanEvaluate ? "İncele" : "Detay") <i class="fas fa-arrow-right ml-1"></i></a></td>
+                </tr>
+            }
+            @if (!Model.Items.Any()) { <tr><td colspan="7" class="text-center p-5 text-muted">Bu kapsam ve filtrelerde talep bulunamadı.</td></tr> }
+            </tbody>
+        </table></div>
+        <footer class="wrmon-pagination"><span>Sayfa @Model.Filter.Page / @Model.TotalPages</span><div>
+            <a class="btn btn-sm btn-outline-primary @(Model.Filter.Page <= 1 ? "disabled" : "")" href="@Link(Math.Max(1, Model.Filter.Page - 1))">Önceki</a>
+            <a class="btn btn-sm btn-outline-primary @(Model.Filter.Page >= Model.TotalPages ? "disabled" : "")" href="@Link(Math.Min(Model.TotalPages, Model.Filter.Page + 1))">Sonraki</a>
+        </div></footer>
+    </section>
+    <p class="wrmon-footnote">Görünürlük kapsamı şimdilik kullanıcının ana birimine dayanır. Rol bazlı yetkilendirme sonraki aşamada bağlanacaktır.</p>
+</div>

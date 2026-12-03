@@ -1,0 +1,53 @@
+@using MaintenanceManagement.Application.DTOs.WorkRequests
+@model WorkRequestMonitorDetails
+@{ ViewData["Title"]="İş Talebi Değerlendirme"; Layout="~/Views/Shared/_AdminLayout.cshtml"; }
+@section Styles { <link rel="stylesheet" href="~/css/work-request-monitor.css" asp-append-version="true" /> }
+<div class="wrmon container-fluid py-3">
+  <header class="wrmon-header"><div><div class="wrmon-eyebrow">İŞ TALEPLERİ / İZLEME / DETAY</div><h1><i class="fas fa-clipboard-check"></i> İş Talebi Detayı</h1><p>@Model.Request.Number · @Model.Request.WorkType / @Model.Request.WorkSubType</p></div><span class="wrmon-pill is-new">@Model.Request.Status</span></header>
+  @if (TempData["ReviewError"] is string err) { <div class="alert alert-danger" role="alert">@err</div> }
+  @if (TempData["ReviewSuccess"] is string ok) { <div class="alert alert-success" role="status">@ok</div> }
+  @if(!string.IsNullOrWhiteSpace(Model.Request.WorkOrderNumber)) { <div class="alert alert-success"><strong>Oluşan İş Emri:</strong> @Model.Request.WorkOrderNumber</div> }
+  <div class="wrmon-eval">
+    <section class="wrmon-panel">
+      <div class="wrmon-panel-head"><h2><i class="fas fa-clipboard-list mr-2"></i>Talep Özeti</h2><strong>@Model.Request.Number</strong></div>
+      <div class="wrmon-detail">
+        <div><label>Talebi Gönderen Birim</label><strong>@Model.Request.RequesterUnit</strong></div>
+        <div><label>Talebi Karşılayan Birim</label><strong>@Model.Request.ResponsibleUnit</strong></div>
+        <div><label>Talep Sahibi</label><strong>@Model.RequesterName</strong></div>
+        <div><label>İş Türü / Alt Türü</label><strong>@Model.Request.WorkType / @Model.Request.WorkSubType</strong></div>
+        <div><label>Konum</label><strong>@Model.Request.Location</strong></div>
+        <div><label>Demirbaş</label><strong>@(Model.Request.Asset ?? "Seçilmedi") @if (!string.IsNullOrWhiteSpace(Model.Request.Barcode)) { <span> · Barkod @Model.Request.Barcode</span> }</strong></div>
+      </div>
+      <div class="wrmon-description"><h3>Açıklama</h3><p>@Model.Description</p></div>
+      @if(Model.IsOwner) {
+      <div class="wrmon-description"><h3>Ek Belgeler ve Süreç Hareketleri</h3><p>Talebin mevcut detay sayfasında ekli belgeleri görüntüleyebilirsiniz. İşlem günlüğü entegrasyonu sonraki aşamada yapılacak.</p><a asp-controller="WorkRequestPortal" asp-area="Admin" asp-action="Details" asp-route-id="@Model.Request.Id" class="btn btn-outline-primary">Talep Detayını Aç</a></div>
+      }
+    </section>
+    <aside class="wrmon-panel wrmon-actions"><div class="wrmon-panel-head"><h2><i class="fas fa-cogs mr-2"></i>Karar ve İş Emri</h2></div>
+      <div class="p-3">
+        <p class="wrmon-note">@(Model.CanEvaluate ? "Bu talep için değerlendirme, iptal ve iş emrine dönüştürme işlemlerini gerçekleştirebilirsiniz." : "Bu talebi görüntüleyebilirsiniz. Değerlendirme işlemleri yalnızca sorumlu birimin yetkili ekranında yapılır.")</p>
+        @if(Model.CanEvaluate) {
+          <form asp-area="Admin" asp-controller="WorkRequestReview" asp-action="AddNote" method="post" class="mb-3">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="RequestId" value="@Model.Request.Id" />
+            <label for="review-note">Değerlendirme Notu</label>
+            <textarea id="review-note" name="Note" maxlength="1500" class="form-control mb-2" rows="3" required></textarea>
+            <button type="submit" class="btn btn-outline-primary btn-block">Notu Kaydet</button>
+          </form>
+          <form asp-area="Admin" asp-controller="WorkRequestReview" asp-action="Cancel" method="post" onsubmit="return confirm('Talebi iptal etmek istediğinize emin misiniz?');">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="RequestId" value="@Model.Request.Id" />
+            <label for="review-reason">İptal Gerekçesi</label>
+            <textarea id="review-reason" name="Note" maxlength="1500" class="form-control mb-2" rows="2" required></textarea>
+            <button type="submit" class="btn btn-outline-danger btn-block">Talebi İptal Et</button>
+          </form>
+        }
+        @if (Model.CanEvaluate) {
+          <a asp-area="Admin" asp-controller="WorkOrderWorkflow" asp-action="Convert" asp-route-id="@Model.Request.Id" class="btn btn-primary btn-block mt-3"><i class="fas fa-tools mr-2"></i>İş Emrine Dönüştür</a>
+        }
+        @if(Model.CanEvaluate) { <div class="mt-3"><a asp-area="Admin" asp-controller="WorkRequestReview" asp-action="History" asp-route-id="@Model.Request.Id">Değerlendirme logları (JSON)</a></div> }
+      </div>
+    </aside>
+  </div>
+  <a asp-controller="WorkRequestMonitor" asp-action="Index" asp-area="Admin" class="btn btn-outline-primary mt-3"><i class="fas fa-arrow-left mr-1"></i> İş Talebi İzleme</a>
+</div>

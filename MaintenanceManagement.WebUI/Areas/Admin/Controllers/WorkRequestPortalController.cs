@@ -1,4 +1,4 @@
-using MaintenanceManagement.Application.DTOs.WorkRequests;
+﻿using MaintenanceManagement.Application.DTOs.WorkRequests;
 using MaintenanceManagement.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -133,13 +133,17 @@ public sealed class WorkRequestPortalController : Controller
     public async Task<IActionResult> Mine(CancellationToken ct) => View(await _service.MyRequestsAsync(CurrentUserId,ct));
     [HttpGet]
     public async Task<IActionResult> Incoming(CancellationToken ct) => View(await _service.IncomingAsync(CurrentUserId,ct));
+    // V18: Talep detayları tek merkezde görüntülenir.
+    // Yeni detay ekranı erişim kontrolünü kendisi uygular.
     [HttpGet]
-    public async Task<IActionResult> Details(int id,CancellationToken ct)
+    public IActionResult Details(int id)
     {
-        var model=await _service.DetailsAsync(CurrentUserId,id,ct);
-        if (model == null) return NotFound();
-        ViewBag.Attachments = await ReadAttachmentsAsync(id,ct);
-        return View(model);
+        if (id <= 0) return NotFound();
+
+        return RedirectToAction(
+            "Details",
+            "WorkRequestMonitor",
+            new { area = "Admin", id });
     }
     [HttpGet]
     public async Task<IActionResult> Attachment(int id, string name, CancellationToken ct)
