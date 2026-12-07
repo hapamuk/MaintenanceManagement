@@ -5,6 +5,8 @@ using MaintenanceManagement.Domain.Entities;
 using MaintenanceManagement.Domain.Enums;
 using MaintenanceManagement.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -23,11 +25,17 @@ namespace MaintenanceManagement.Infrastructure.Services
     {
         private readonly ApplicationDbContext _db;
         private readonly IMaterialCategoryUnitRepository _categoryUnits;
+        private readonly IHostEnvironment _host;
+        private readonly IConfiguration _configuration;
+        private bool AssumeAdmin => WorkOrderTestMode.AssumeAdmin(_host,_configuration);
 
-        public WarehouseOperationsService(ApplicationDbContext db, IMaterialCategoryUnitRepository categoryUnits)
+        public WarehouseOperationsService(ApplicationDbContext db, IMaterialCategoryUnitRepository categoryUnits,
+            IHostEnvironment host, IConfiguration configuration)
         {
             _db = db ?? throw new ArgumentNullException(nameof(db));
             _categoryUnits = categoryUnits ?? throw new ArgumentNullException(nameof(categoryUnits));
+            _host = host ?? throw new ArgumentNullException(nameof(host));
+            _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         }
 
         #region Helpers
@@ -57,6 +65,16 @@ namespace MaintenanceManagement.Infrastructure.Services
                 throw new ValidationException("Ambar bulunamadı veya pasif durumdadır.");
             }
 
+            // Development: depo personel ataması yapılmadığı için yalnızca TEST modunda
+            // aktif sistem kullanıcısını yönetici kabul et. Stok, kategori ve miktar
+            // doğrulamaları aynı kalır; Production'da bu dal çalışmaz.
+            if (AssumeAdmin)
+            {
+                if (!await _db.Users.AsNoTracking().AnyAsync(x=>x.Id==userId && x.IsActive && x.HasSystemAccess,ct))
+                    throw new UnauthorizedAccessException("Aktif sistem kullanıcısı bulunamadı.");
+                return;
+            }
+
             bool permitted = await _db.WarehousePersonnels
                 .AsNoTracking()
                 .AnyAsync(x =>
@@ -70,6 +88,20 @@ namespace MaintenanceManagement.Infrastructure.Services
                     "Seçilen ambarda stok işlemi yapma yetkiniz bulunmuyor. " +
                     "Ambar Tanıtımı ekranından görevli personel atamasını kontrol ediniz.");
             }
+        }
+
+        // V38: Arayüz ve servis katmanında gerçek ambar görevlendirmesi zorunlu.
+        // Geçici WorkOrderTestMode bu işleme erişim kapsamını genişletmez.
+        private async Task RequireAssignedWarehouseAsync(int warehouseId, int userId, CancellationToken ct)
+        {
+            if (userId <= 0 || warehouseId <= 0)
+                throw new UnauthorizedAccessException("Geçerli kullanıcı ve ambar gereklidir.");
+            bool assigned = await _db.WarehousePersonnels.AsNoTracking().AnyAsync(p =>
+                p.WarehouseId == warehouseId && p.Warehouse.IsActive &&
+                p.UserId == userId && p.User.IsActive && p.User.HasSystemAccess, ct);
+            if (!assigned)
+                throw new UnauthorizedAccessException(
+                    "Bu ambara atanmış değilsiniz. Ambar Tanıtımı > Görevli Personeller bölümünü kontrol ediniz.");
         }
 
         private static void CheckQuantity(decimal quantity)
@@ -239,11 +271,15 @@ namespace MaintenanceManagement.Infrastructure.Services
                 return;
             }
 
-            if (stock.Quantity + delta < 0)
-            {
-                throw new ValidationException(
-                    "Yetersiz stok. Mevcut stok miktarından fazla çıkış yapılamaz.");
-            }
+            // V31: Stok çıkışı ve transferler, başka iş emirlerine ayrılmış
+            // miktarı kullanamaz. İptal/tamamlanan işler rezervasyon tutmaz.
+            var reserved = await _db.WorkOrderMaterialReservations.AsNoTracking()
+                .Where(r => r.IsActive && r.WarehouseId == warehouseId &&
+                    r.MaterialId == materialId && r.WorkOrder.Status != WorkStatusEnum.Cancelled &&
+                    r.WorkOrder.Status != WorkStatusEnum.Completed)
+                .SumAsync(r => (decimal?)r.Quantity, ct) ?? 0m;
+            if (stock.Quantity + delta < reserved)
+                throw new ValidationException("Stok miktarı başka iş emirlerine ayrılmıştır. Kullanılabilir stok yetersiz.");
 
             stock.Quantity += delta;
             stock.UpdatedAt = DateTime.UtcNow;
@@ -265,6 +301,7 @@ namespace MaintenanceManagement.Infrastructure.Services
                 .BeginTransactionAsync(IsolationLevel.Serializable, ct);
 
             await RequirePermissionAsync(input.WarehouseId, userId, ct);
+            await RequireAssignedWarehouseAsync(input.WarehouseId, userId, ct);
             await EnsureMaterialAsync(input.MaterialId, ct);
             await EnsureCategoryAllowedAsync(input.WarehouseId, input.MaterialId, ct);
 
@@ -287,35 +324,12 @@ namespace MaintenanceManagement.Infrastructure.Services
 
         #region Stock Out
 
-        public async Task<string> StockOutAsync(
-            StockOperationInput input,
-            int userId,
+        // V38: Bağımsız stok çıkışı kapatılmıştır. İş emri kesin tüketimi
+        // ConsumeForWorkOrderAsync üzerinden; transfer çıkışı TransferCartAsync üzerinden yürür.
+        public Task<string> StockOutAsync(StockOperationInput input, int userId,
             CancellationToken ct = default)
-        {
-            ArgumentNullException.ThrowIfNull(input);
-            CheckQuantity(input.Quantity);
-
-            await using var transaction = await _db.Database
-                .BeginTransactionAsync(IsolationLevel.Serializable, ct);
-
-            await RequirePermissionAsync(input.WarehouseId, userId, ct);
-            await EnsureMaterialAsync(input.MaterialId, ct);
-            await EnsureCategoryAllowedAsync(input.WarehouseId, input.MaterialId, ct);
-
-            string reference = NewReference("CIK");
-
-            await ChangeStockAsync(
-                input.WarehouseId, input.MaterialId, -input.Quantity, ct);
-
-            AddMovement(
-                input.WarehouseId, input.MaterialId, userId,
-                input.Quantity, StockMovementTypeEnum.Out,
-                reference, input.Description);
-
-            await _db.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
-            return reference;
-        }
+            => throw new InvalidOperationException(
+                "Doğrudan stok çıkışı kapalıdır. Malzeme tüketimi onaylanan iş emri üzerinden gerçekleştirilir.");
 
         #endregion
 
@@ -340,6 +354,7 @@ namespace MaintenanceManagement.Infrastructure.Services
 
             // Kaynakta atama aranır; hedefte bütün aktif ambarlar adaydır.
             await RequirePermissionAsync(input.SourceWarehouseId, userId, ct);
+            await RequireAssignedWarehouseAsync(input.SourceWarehouseId, userId, ct);
             await RequireActiveWarehouseAsync(input.TargetWarehouseId, ct);
             await EnsureMaterialAsync(input.MaterialId, ct);
             await EnsureCategoryAllowedAsync(input.SourceWarehouseId, input.MaterialId, ct);
@@ -375,6 +390,7 @@ namespace MaintenanceManagement.Infrastructure.Services
             if (sourceWarehouseId == targetWarehouseId)
                 throw new ValidationException("Kaynak ve hedef ambar farklı olmalıdır.");
             await RequirePermissionAsync(sourceWarehouseId, userId, ct);
+            await RequireAssignedWarehouseAsync(sourceWarehouseId, userId, ct);
             await RequireActiveWarehouseAsync(targetWarehouseId, ct);
 
             var source = await _db.Warehouses.AsNoTracking()
@@ -437,6 +453,7 @@ namespace MaintenanceManagement.Infrastructure.Services
             await using var transaction = await _db.Database
                 .BeginTransactionAsync(IsolationLevel.Serializable, ct);
             await RequirePermissionAsync(input.SourceWarehouseId, userId, ct);
+            await RequireAssignedWarehouseAsync(input.SourceWarehouseId, userId, ct);
             await RequireActiveWarehouseAsync(input.TargetWarehouseId, ct);
             string reference = NewReference("TRF");
             foreach (var item in input.Items)
@@ -470,8 +487,12 @@ namespace MaintenanceManagement.Infrastructure.Services
                     .AnyAsync(x => x.Id == input.WorkOrderId, ct))
                 throw new ValidationException("Geçerli bir iş emri bulunamadı.");
 
-            await using var transaction = await _db.Database
-                .BeginTransactionAsync(IsolationLevel.Serializable, ct);
+            // V31: Şef onayı sırasında dış transaction zaten açıktır.
+            // İkinci bir transaction başlatma; hareket aynı onay transaction'ında kalsın.
+            var ownsTransaction = _db.Database.CurrentTransaction == null;
+            await using var transaction = ownsTransaction
+                ? await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct)
+                : null;
             await RequirePermissionAsync(input.WarehouseId, userId, ct);
             await EnsureMaterialAsync(input.MaterialId, ct);
             await EnsureCategoryAllowedAsync(input.WarehouseId, input.MaterialId, ct);
@@ -502,7 +523,8 @@ namespace MaintenanceManagement.Infrastructure.Services
                 CreatedAt = now
             });
             await _db.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
+            if (ownsTransaction && transaction != null)
+                await transaction.CommitAsync(ct);
             return reference;
         }
 
@@ -531,7 +553,7 @@ namespace MaintenanceManagement.Infrastructure.Services
             var query = _db.Warehouses.AsNoTracking().Where(x => x.IsActive);
             if (onlyAuthorized)
                 query = query.Where(w => _db.WarehousePersonnels.Any(p =>
-                    p.WarehouseId == w.Id && p.UserId == userId && p.User.IsActive));
+                    p.WarehouseId == w.Id && p.UserId == userId && p.User.IsActive && p.User.HasSystemAccess));
             var warehouses = await query.Select(x => new { x.Id, x.Name, x.Code, x.UnitId })
                 .ToListAsync(ct);
             var list = new List<OptionRow>();
@@ -565,6 +587,7 @@ namespace MaintenanceManagement.Infrastructure.Services
             CancellationToken ct = default)
         {
             await RequirePermissionAsync(warehouseId, userId, ct);
+            await RequireAssignedWarehouseAsync(warehouseId, userId, ct);
             var warehouse = await _db.Warehouses.AsNoTracking()
                 .Where(x => x.Id == warehouseId)
                 .Select(x => new { x.UnitId }).SingleAsync(ct);
@@ -602,6 +625,7 @@ namespace MaintenanceManagement.Infrastructure.Services
             CancellationToken ct = default)
         {
             await RequirePermissionAsync(sourceWarehouseId, userId, ct);
+            await RequireAssignedWarehouseAsync(sourceWarehouseId, userId, ct);
             await EnsureMaterialAsync(materialId, ct);
             await EnsureCategoryAllowedAsync(sourceWarehouseId, materialId, ct);
 
@@ -641,6 +665,118 @@ namespace MaintenanceManagement.Infrastructure.Services
         #endregion
 
         #region Movement History
+
+        public async Task<MovementHistoryResult> GetMovementHistoryAsync(
+            int userId, MovementHistoryFilter filter, CancellationToken ct = default)
+        {
+            if (userId <= 0) throw new UnauthorizedAccessException("Oturum kullanıcı kimliği bulunamadı.");
+            filter ??= new MovementHistoryFilter();
+            int pageSize = filter.PageSize is 10 or 20 or 50 ? filter.PageSize : 20;
+            int page = Math.Max(1, filter.Page);
+            if (filter.DateFrom.HasValue && filter.DateTo.HasValue && filter.DateFrom > filter.DateTo)
+                throw new ValidationException("Başlangıç tarihi bitiş tarihinden sonra olamaz.");
+
+            // Yetkilendirme SQL tarafında uygulanır; istemci WarehouseId göndermiş olsa da kapsam açılamaz.
+            var query = _db.StockMovements.AsNoTracking().Where(x =>
+                x.Warehouse.WarehousePersonnels.Any(p => p.UserId == userId &&
+                    p.User.IsActive && p.User.HasSystemAccess));
+            if (filter.WarehouseId.HasValue)
+                query = query.Where(x => x.WarehouseId == filter.WarehouseId.Value);
+            if (filter.DateFrom.HasValue)
+                query = query.Where(x => x.MovementDate >= filter.DateFrom.Value.Date);
+            if (filter.DateTo.HasValue)
+            {
+                var before = filter.DateTo.Value.Date.AddDays(1);
+                query = query.Where(x => x.MovementDate < before);
+            }
+            switch (filter.Operation?.Trim().ToLowerInvariant())
+            {
+                case "stockin":
+                    query = query.Where(x => x.MovementType == StockMovementTypeEnum.In &&
+                        !x.ReferenceNumber.StartsWith("TRF-")); break;
+                case "transferin":
+                    query = query.Where(x => x.MovementType == StockMovementTypeEnum.In &&
+                        x.ReferenceNumber.StartsWith("TRF-")); break;
+                case "transferout":
+                    query = query.Where(x => x.MovementType == StockMovementTypeEnum.Out &&
+                        x.ReferenceNumber.StartsWith("TRF-")); break;
+                case "workorder":
+                    query = query.Where(x => x.ReferenceNumber.StartsWith("ISE-")); break;
+            }
+            if (!string.IsNullOrWhiteSpace(filter.Target))
+            {
+                var term = filter.Target.Trim();
+                // Ekrandaki "Hedef Ambar" sütunuyla aynı mantık:
+                // transfer girişinde mevcut ambar hedef, transfer çıkışında karşı ambar hedef;
+                // manuel stok girişinde de mevcut ambar hedeftir.
+                query = query.Where(x =>
+                    (x.MovementType == StockMovementTypeEnum.In && x.Warehouse.Name.Contains(term)) ||
+                    (x.ReferenceNumber.StartsWith("TRF-") && x.MovementType == StockMovementTypeEnum.Out &&
+                     _db.StockMovements.Any(p => p.ReferenceNumber == x.ReferenceNumber &&
+                         p.Id != x.Id && p.MovementType == StockMovementTypeEnum.In &&
+                         p.Warehouse.Name.Contains(term))));
+            }
+            if (!string.IsNullOrWhiteSpace(filter.Material))
+            { var term = filter.Material.Trim(); query = query.Where(x => x.Material.Name.Contains(term)); }
+            if (filter.Quantity.HasValue)
+                query = query.Where(x => x.Quantity == filter.Quantity.Value);
+            if (!string.IsNullOrWhiteSpace(filter.Reference))
+            { var term = filter.Reference.Trim(); query = query.Where(x => x.ReferenceNumber.Contains(term)); }
+            if (!string.IsNullOrWhiteSpace(filter.Personnel))
+            { var term = filter.Personnel.Trim(); query = query.Where(x =>
+                (x.PerformedByUser.FirstName + " " + x.PerformedByUser.LastName).Contains(term)); }
+            if (!string.IsNullOrWhiteSpace(filter.Description))
+            { var term = filter.Description.Trim(); query = query.Where(x =>
+                x.Description != null && x.Description.Contains(term)); }
+
+            int count = await query.CountAsync(ct);
+            // Sayfa numarasını toplam sayfaya göre sınırla.
+            page = Math.Min(page, Math.Max(1, (int)Math.Ceiling((double)count / pageSize)));
+            var desc = filter.Desc;
+            query = (filter.Sort?.ToLowerInvariant()) switch
+            {
+                "material" => desc ? query.OrderByDescending(x => x.Material.Name).ThenByDescending(x => x.Id)
+                                   : query.OrderBy(x => x.Material.Name).ThenBy(x => x.Id),
+                "quantity" => desc ? query.OrderByDescending(x => x.Quantity).ThenByDescending(x => x.Id)
+                                   : query.OrderBy(x => x.Quantity).ThenBy(x => x.Id),
+                "reference" => desc ? query.OrderByDescending(x => x.ReferenceNumber).ThenByDescending(x => x.Id)
+                                    : query.OrderBy(x => x.ReferenceNumber).ThenBy(x => x.Id),
+                "warehouse" => desc ? query.OrderByDescending(x => x.Warehouse.Name).ThenByDescending(x => x.Id)
+                                    : query.OrderBy(x => x.Warehouse.Name).ThenBy(x => x.Id),
+                _ => desc ? query.OrderByDescending(x => x.MovementDate).ThenByDescending(x => x.Id)
+                          : query.OrderBy(x => x.MovementDate).ThenBy(x => x.Id)
+            };
+            var history = await query.Skip((page - 1) * pageSize).Take(pageSize)
+                .Select(x => new MovementRow
+                {
+                    Id = x.Id, Date = x.MovementDate, Warehouse = x.Warehouse.Name,
+                    Material = x.Material.Name, Unit = x.Material.MeasurementUnit.Symbol,
+                    Reference = x.ReferenceNumber, Description = x.Description ?? "",
+                    Direction = x.MovementType == StockMovementTypeEnum.In ? "Giriş" : "Çıkış",
+                    Quantity = x.Quantity,
+                    Personnel = x.PerformedByUser.FirstName + " " + x.PerformedByUser.LastName
+                }).ToListAsync(ct);
+            var refs = history.Where(x => x.Reference.StartsWith("TRF-"))
+                .Select(x => x.Reference).Distinct().ToList();
+            if (refs.Count > 0)
+            {
+                var pairs = await _db.StockMovements.AsNoTracking()
+                    .Where(x => refs.Contains(x.ReferenceNumber))
+                    .Select(x => new { x.Id, x.ReferenceNumber, x.MovementType, Warehouse = x.Warehouse.Name })
+                    .ToListAsync(ct);
+                foreach (var item in history.Where(x => x.Reference.StartsWith("TRF-")))
+                {
+                    var counterpart = pairs.FirstOrDefault(x =>
+                        x.ReferenceNumber == item.Reference && x.Id != item.Id &&
+                        x.MovementType != (item.Direction == "Giriş" ? StockMovementTypeEnum.In : StockMovementTypeEnum.Out));
+                    if (counterpart == null) continue;
+                    if (item.Direction == "Çıkış") item.TargetWarehouse = counterpart.Warehouse;
+                    else item.SourceWarehouse = counterpart.Warehouse;
+                }
+            }
+            return new MovementHistoryResult
+            { Items = history, TotalCount = count, Page = page, PageSize = pageSize };
+        }
 
         public async Task<IReadOnlyList<MovementRow>> GetMovementsAsync(
             int userId,
@@ -729,6 +865,49 @@ namespace MaintenanceManagement.Infrastructure.Services
 
         #region Warehouse Stocks
 
+        // V42 - Stok havuzu: İş emrine ayrılan miktar, fiziksel stoktan ayrı hesaplanır.
+        // Okuma kapsamı WarehousePersonnel ile sınırlandırılır (test modu bypass edemez).
+        public async Task<StockAvailabilityResult> GetStockAvailabilityAsync(
+            int userId, int warehouseId, string? search, int page=1, int pageSize=20,
+            CancellationToken ct=default)
+        {
+            await RequireAssignedWarehouseAsync(warehouseId, userId, ct);
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 5, 100);
+            var stocks = _db.WarehouseStocks.AsNoTracking()
+                .Where(s => s.WarehouseId == warehouseId);
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                stocks = stocks.Where(s => s.Material.Name.Contains(term));
+            }
+            var count = await stocks.CountAsync(ct);
+            var rows = await stocks.OrderBy(s => s.Material.Name).ThenBy(s => s.MaterialId)
+                .Skip((page - 1) * pageSize).Take(pageSize)
+                .Select(s => new StockAvailabilityRow
+                {
+                    MaterialId = s.MaterialId,
+                    Material = s.Material.Name,
+                    Unit = s.Material.MeasurementUnit.Symbol,
+                    CurrentQuantity = s.Quantity
+                }).ToListAsync(ct);
+            if (rows.Count != 0)
+            {
+                var ids = rows.Select(r => r.MaterialId).ToList();
+                var reserved = await _db.WorkOrderMaterialReservations.AsNoTracking()
+                    .Where(r => r.IsActive && r.WarehouseId == warehouseId &&
+                        ids.Contains(r.MaterialId) &&
+                        r.WorkOrder.Status != WorkStatusEnum.Cancelled &&
+                        r.WorkOrder.Status != WorkStatusEnum.Completed)
+                    .GroupBy(r => r.MaterialId)
+                    .Select(g => new { MaterialId = g.Key, Quantity = g.Sum(r => r.Quantity) })
+                    .ToDictionaryAsync(x => x.MaterialId, x => x.Quantity, ct);
+                foreach (var row in rows)
+                    row.AssignedToWorkOrderQuantity = reserved.GetValueOrDefault(row.MaterialId);
+            }
+            return new StockAvailabilityResult { Items=rows, TotalCount=count, Page=page, PageSize=pageSize };
+        }
+
         public async Task<IReadOnlyList<StockRow>> GetStocksAsync(
             int userId,
             int? warehouseId,
@@ -769,33 +948,46 @@ namespace MaintenanceManagement.Infrastructure.Services
 
         #region Work Order Uses
 
-        public async Task<IReadOnlyList<WorkOrderUseRow>> GetWorkOrderUsesAsync(
-            int userId,
-            string? search,
-            CancellationToken ct = default)
+        // Mevcut arayüz sözleşmesi diğer çağıranlar için korunmuştur.
+        public Task<IReadOnlyList<WorkOrderUseRow>> GetWorkOrderUsesAsync(
+            int userId, string? search, CancellationToken ct = default)
+            => GetWorkOrderUsesInternalAsync(userId, null, search, ct);
+
+        public Task<IReadOnlyList<WorkOrderUseRow>> GetWorkOrderUsesForWarehouseAsync(
+            int userId, int warehouseId, string? search, CancellationToken ct = default)
+        {
+            if (warehouseId <= 0) throw new ValidationException("Lütfen bir ambar seçiniz.");
+            return GetWorkOrderUsesInternalAsync(userId, warehouseId, search, ct);
+        }
+
+        private async Task<IReadOnlyList<WorkOrderUseRow>> GetWorkOrderUsesInternalAsync(
+            int userId, int? warehouseId, string? search, CancellationToken ct)
         {
             if (userId <= 0)
+                throw new UnauthorizedAccessException("Oturum kullanıcı kimliği bulunamadı.");
+
+            // Ayrılmış malzemeler stok hareketi değildir; kesin tüketimlerle aynı ekranda
+            // fakat farklı durum etiketiyle gösterilir.
+            var finalized = _db.WorkOrderMaterials.AsNoTracking().Where(x =>
+                x.Warehouse.WarehousePersonnels.Any(p => p.UserId == userId && p.User.IsActive));
+            var reserved = _db.WorkOrderMaterialReservations.AsNoTracking().Where(x =>
+                x.IsActive && x.Warehouse.WarehousePersonnels.Any(p =>
+                    p.UserId == userId && p.User.IsActive));
+            if (warehouseId.HasValue)
             {
-                throw new UnauthorizedAccessException(
-                    "Oturum kullanıcı kimliği bulunamadı.");
+                // Hem rezerve hem tüketilmiş kayıtlar aynı yetkili ambarla sınırlandırılır.
+                finalized = finalized.Where(x => x.WarehouseId == warehouseId.Value);
+                reserved = reserved.Where(x => x.WarehouseId == warehouseId.Value);
             }
-
-            var query = _db.WorkOrderMaterials
-                .AsNoTracking()
-                .Where(x => x.Warehouse.WarehousePersonnels
-                    .Any(p => p.UserId == userId));
-
             if (!string.IsNullOrWhiteSpace(search))
             {
-                string term = search.Trim();
-                query = query.Where(x =>
-                    x.WorkOrder.WorkOrderNumber.Contains(term) ||
+                var term = search.Trim();
+                finalized = finalized.Where(x => x.WorkOrder.WorkOrderNumber.Contains(term) ||
+                    x.Material.Name.Contains(term));
+                reserved = reserved.Where(x => x.WorkOrder.WorkOrderNumber.Contains(term) ||
                     x.Material.Name.Contains(term));
             }
-
-            return await query
-                .OrderByDescending(x => x.CreatedAt)
-                .Take(500)
+            var usedRows = await finalized.OrderByDescending(x => x.CreatedAt).Take(500)
                 .Select(x => new WorkOrderUseRow
                 {
                     WorkOrderMaterialId = x.Id,
@@ -806,12 +998,26 @@ namespace MaintenanceManagement.Infrastructure.Services
                     Material = x.Material.Name,
                     Unit = x.Material.MeasurementUnit.Symbol,
                     Quantity = x.Quantity,
-                    MovementReference = x.StockMovement == null
-                        ? ""
-                        : x.StockMovement.ReferenceNumber,
+                    MovementReference = x.StockMovement == null ? "" : x.StockMovement.ReferenceNumber,
+                    Status = x.StockMovement == null ? "İşlemde" : "Stoktan Düşüldü",
                     Date = x.CreatedAt
-                })
-                .ToListAsync(ct);
+                }).ToListAsync(ct);
+            var reserveRows = await reserved.OrderByDescending(x => x.ReservedAt).Take(500)
+                .Select(x => new WorkOrderUseRow
+                {
+                    WorkOrderMaterialId = 0,
+                    WorkOrderId = x.WorkOrderId,
+                    WorkOrderNumber = x.WorkOrder.WorkOrderNumber,
+                    WorkOrderTitle = x.WorkOrder.Title,
+                    Warehouse = x.Warehouse.Name,
+                    Material = x.Material.Name,
+                    Unit = x.Material.MeasurementUnit.Symbol,
+                    Quantity = x.Quantity,
+                    MovementReference = "",
+                    Status = "Rezerve",
+                    Date = x.ReservedAt
+                }).ToListAsync(ct);
+            return usedRows.Concat(reserveRows).OrderByDescending(x => x.Date).Take(500).ToList();
         }
 
         #endregion

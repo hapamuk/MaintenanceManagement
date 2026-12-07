@@ -1,0 +1,54 @@
+@model MaintenanceManagement.Application.DTOs.WarehouseOperations.WarehousePageVm
+@{
+    bool critical = ViewData["CriticalOnly"] is bool b && b;
+    var list = critical ? Model.Stocks.Where(x => x.IsCritical).ToList() : Model.Stocks.ToList();
+    string selectedName = Model.Warehouses.FirstOrDefault(x => x.Id == Model.WarehouseId)?.Text ?? "";
+}
+<section class="sr46-toolbar">
+  <form method="get" asp-area="Admin" asp-controller="WarehouseStock" asp-action="@(critical ? "CriticalStocks" : "Index")" class="sr46-warehouse-form">
+    <label for="sr46Warehouse"><i class="fas fa-warehouse"></i> Yetkili Ambar</label>
+    <select id="sr46Warehouse" class="form-control" name="warehouseId" onchange="this.form.submit()">
+      <option value="">Önce ambar seçiniz...</option>
+      @foreach(var w in Model.Warehouses.OrderBy(x => x.Text))
+      {
+        <option value="@w.Id" selected="@(Model.WarehouseId == w.Id)">@w.Text</option>
+      }
+    </select>
+    <small>Yalnızca görevli olduğunuz ambarlar gösterilir.</small>
+  </form>
+  <div class="sr46-actions">
+    <div class="sr46-switch" aria-label="Rapor türü">
+      <a class="sr46-mode @(critical ? "" : "selected")" asp-action="Index" asp-route-warehouseId="@Model.WarehouseId"><i class="fas fa-layer-group"></i> Tüm Stoklar</a>
+      <a class="sr46-mode @(critical ? "selected critical" : "")" asp-action="CriticalStocks" asp-route-warehouseId="@Model.WarehouseId"><i class="fas fa-exclamation-triangle"></i> Kritik Stoklar</a>
+    </div>
+    @if(Model.WarehouseId.HasValue)
+    {
+      <div class="sr46-exports">
+        <a class="sr46-btn excel" asp-action="ExportExcel" asp-route-warehouseId="@Model.WarehouseId" asp-route-criticalOnly="@critical"><i class="fas fa-file-excel"></i> Excel'e Aktar</a>
+        <a class="sr46-btn pdf" asp-action="PrintPdf" asp-route-warehouseId="@Model.WarehouseId" asp-route-criticalOnly="@critical" target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> PDF'e Aktar</a>
+      </div>
+    }
+  </div>
+</section>
+<section class="sr46-card sr46-table-card">
+ <div class="sr46-table-title">
+   <div><h2><i class="fas fa-boxes"></i> @(critical ? "Kritik Stoklar" : "Stok Durumu")</h2><p>@(Model.WarehouseId.HasValue ? selectedName : "Raporu görüntülemek için bir ambar seçiniz.")</p></div>
+   @if(Model.WarehouseId.HasValue){<span class="sr46-count">@list.Count malzeme kaydı</span>}
+ </div>
+ @if(!Model.WarehouseId.HasValue)
+ {
+   <div class="sr46-empty"><i class="fas fa-warehouse"></i><strong>Ambar seçimi bekleniyor</strong><span>Yukarıdan yetkili olduğunuz ambarı seçtiğinizde stok kayıtları yüklenecek.</span></div>
+ }
+ else
+ {
+   <div class="table-responsive"><table class="table sr46-table">
+      <thead><tr><th>Ambar</th><th>Malzeme</th><th class="text-right">Mevcut Stok</th><th class="text-right">Minimum Stok</th><th>Durum</th></tr></thead>
+      <tbody>
+       @foreach(var x in list)
+       {
+         <tr><td>@x.Warehouse</td><td><strong>@x.Material</strong></td><td class="text-right font-weight-bold">@x.Quantity.ToString("0.####") @x.Unit</td><td class="text-right">@x.Minimum.ToString("0.####") @x.Unit</td><td>@if(x.IsCritical){<span class="sr46-status danger"><i class="fas fa-exclamation-circle"></i> Kritik</span>}else{<span class="sr46-status success"><i class="fas fa-check-circle"></i> Normal</span>}</td></tr>
+       }
+       @if(!list.Any()){<tr><td colspan="5" class="text-center text-muted py-5">@(critical ? "Bu ambarda kritik stok bulunmuyor." : "Bu ambarda stok kaydı bulunmuyor.")</td></tr>}
+      </tbody></table></div>
+ }
+</section>

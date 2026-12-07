@@ -1,0 +1,10 @@
+@{
+    var title = ViewData["WarehouseHeroTitle"]?.ToString() ?? "Ambar İşlemleri";
+    var message = ViewData["WarehouseHeroMessage"]?.ToString() ?? "Ambar işlemlerini tek merkezden yönetin.";
+    var icon = ViewData["WarehouseHeroIcon"]?.ToString() ?? "fas fa-warehouse";
+}
+<section class="sm43-hero sm44-hero" aria-label="@title">
+    <span class="sm43-hero-icon" aria-hidden="true"><i class="@icon"></i></span>
+    <div class="sm43-hero-copy"><h2>@title</h2><p>@message</p></div>
+    <div class="sm43-hero-illustration" aria-hidden="true"></div>
+</section>

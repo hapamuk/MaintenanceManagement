@@ -77,6 +77,23 @@ namespace MaintenanceManagement.Application.DTOs.WarehouseOperations
         public decimal Quantity {get;set;}
         public string Personnel {get;set;}=string.Empty;
     }
+    // V42: Tüm miktarlar kendi ölçü birimleriyle; farklı birimler toplanmaz.
+    public sealed class StockAvailabilityRow
+    {
+        public int MaterialId { get; set; }
+        public string Material { get; set; } = string.Empty;
+        public string Unit { get; set; } = string.Empty;
+        public decimal CurrentQuantity { get; set; }
+        public decimal AssignedToWorkOrderQuantity { get; set; }
+        public decimal AvailableQuantity => Math.Max(0, CurrentQuantity - AssignedToWorkOrderQuantity);
+    }
+    public sealed class StockAvailabilityResult
+    {
+        public IReadOnlyList<StockAvailabilityRow> Items { get; set; } = Array.Empty<StockAvailabilityRow>();
+        public int TotalCount { get; set; }
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 20;
+    }
     public sealed class StockRow
     {
         public int WarehouseId {get;set;}
@@ -89,6 +106,7 @@ namespace MaintenanceManagement.Application.DTOs.WarehouseOperations
     }
     public sealed class WorkOrderUseRow
     {
+        public string Status { get;set; } = string.Empty;
         public int WorkOrderMaterialId {get;set;}
         public int WorkOrderId {get;set;}
         public string WorkOrderNumber {get;set;}=string.Empty;
@@ -100,8 +118,38 @@ namespace MaintenanceManagement.Application.DTOs.WarehouseOperations
         public string MovementReference {get;set;}=string.Empty;
         public DateTime Date {get;set;}
     }
+    // V38 - Veritabanında filtrelenen ve sayfalanan hareket geçmişi.
+    public sealed class MovementHistoryFilter
+    {
+        public int? WarehouseId { get; set; }
+        [DataType(DataType.Date)] public DateTime? DateFrom { get; set; }
+        [DataType(DataType.Date)] public DateTime? DateTo { get; set; }
+        public string? Operation { get; set; }
+        public string? Target { get; set; }
+        public string? Material { get; set; }
+        public decimal? Quantity { get; set; }
+        public string? Reference { get; set; }
+        public string? Personnel { get; set; }
+        public string? Description { get; set; }
+        public string? Sort { get; set; }
+        public bool Desc { get; set; } = true;
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 20;
+    }
+    public sealed class MovementHistoryResult
+    {
+        public IReadOnlyList<MovementRow> Items { get; set; } = Array.Empty<MovementRow>();
+        public int TotalCount { get; set; }
+        public int Page { get; set; }
+        public int PageSize { get; set; }
+    }
     public sealed class WarehousePageVm
     {
+        public MovementHistoryFilter HistoryFilter { get; set; } = new();
+        public int HistoryTotalCount { get; set; }
+        public int HistoryPage { get; set; } = 1;
+        public int HistoryPageSize { get; set; } = 20;
+        public int HistoryPageCount => Math.Max(1, (int)Math.Ceiling((double)HistoryTotalCount / HistoryPageSize));
         public int? WarehouseId {get;set;}
         public int? MaterialId {get;set;}
         public string? Search {get;set;}
@@ -111,6 +159,11 @@ namespace MaintenanceManagement.Application.DTOs.WarehouseOperations
         public IReadOnlyList<OptionRow> Materials {get;set;}=Array.Empty<OptionRow>();
         public IReadOnlyList<MovementRow> Movements {get;set;}=Array.Empty<MovementRow>();
         public IReadOnlyList<StockRow> Stocks {get;set;}=Array.Empty<StockRow>();
+        public IReadOnlyList<StockAvailabilityRow> StockAvailability {get;set;}=Array.Empty<StockAvailabilityRow>();
+        public int StockAvailabilityTotal {get;set;}
+        public int StockAvailabilityPage {get;set;}=1;
+        public int StockAvailabilityPageSize {get;set;}=20;
+
         public IReadOnlyList<WorkOrderUseRow> WorkOrders {get;set;}=Array.Empty<WorkOrderUseRow>();
     }
 }

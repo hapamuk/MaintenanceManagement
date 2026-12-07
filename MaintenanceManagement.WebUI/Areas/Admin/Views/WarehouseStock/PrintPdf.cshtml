@@ -1,0 +1,19 @@
+@model MaintenanceManagement.Application.DTOs.WarehouseOperations.WarehousePageVm
+@{
+ Layout = null;
+ bool critical = ViewData["CriticalOnly"] is bool b && b;
+ var rows = (critical ? Model.Stocks.Where(x=>x.IsCritical) : Model.Stocks).ToList();
+ var warehouse = Model.Warehouses.FirstOrDefault(x => x.Id == Model.WarehouseId)?.Text ?? "";
+}
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Stok Raporu</title><link rel="stylesheet" href="~/css/warehouse-stock-report-v46.css" asp-append-version="true" /></head>
+<body class="sr46-print-page">
+<div class="sr46-print-buttons"><button type="button" onclick="window.print()">PDF olarak kaydet / Yazdır</button><button type="button" onclick="window.close()">Kapat</button></div>
+<h1>Demirbaş ve Bakım Yönetim Sistemi – Stok Raporu</h1>
+<p><b>Ambar:</b> @warehouse</p><p><b>Kapsam:</b> @(critical ? "Kritik Stoklar" : "Tüm Stoklar") &nbsp; <b>Rapor tarihi:</b> @DateTime.Now.ToString("dd.MM.yyyy HH:mm")</p>
+<table class="sr46-print-table"><thead><tr><th>Ambar</th><th>Malzeme</th><th>Mevcut Stok</th><th>Minimum Stok</th><th>Durum</th></tr></thead><tbody>
+@foreach(var x in rows){<tr><td>@x.Warehouse</td><td>@x.Material</td><td>@x.Quantity.ToString("0.####") @x.Unit</td><td>@x.Minimum.ToString("0.####") @x.Unit</td><td>@(x.IsCritical ? "Kritik" : "Normal")</td></tr>}
+@if(rows.Count==0){<tr><td colspan="5">Bu kriterlere uygun stok kaydı bulunmuyor.</td></tr>}
+</tbody></table>
+<script>window.addEventListener('load', function(){window.print();});</script>
+</body></html>

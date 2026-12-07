@@ -1,0 +1,89 @@
+@model MaintenanceManagement.Application.DTOs.WarehouseOperations.WarehousePageVm
+@using System.Globalization
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Mevcut Stok";
+    ViewData["WarehouseHeroTitle"] = "Mevcut Stok Durumu";
+    ViewData["WarehouseHeroMessage"] = "Her malzemenin mevcut, iş emrine ayrılan ve kullanılabilir miktarını kendi birimiyle izleyin.";
+    ViewData["WarehouseHeroIcon"] = "fas fa-layer-group";
+    var pages = Math.Max(1, (int)Math.Ceiling(Model.StockAvailabilityTotal / (double)Model.StockAvailabilityPageSize));
+    string PageLink(int page) => Url.Action("AvailableStock", "StockMovement", new {
+        area="Admin", warehouseId=Model.WarehouseId, search=Model.Search, page
+    }) ?? "#";
+}
+@section Styles { <link rel="stylesheet" href="~/css/stock-management.css" asp-append-version="true" /> 
+    <link rel="stylesheet" href="~/css/warehouse-v45.css" asp-append-version="true" />
+}
+<div class="container-fluid sm-page sm45-page sm-v42-page">
+    <partial name="~/Areas/Admin/Views/StockMovement/_WarehouseMainHeading.cshtml" />
+    <partial name="_Menu" />
+    <div class="sm45-section-heading"><i class="fas fa-layer-group" aria-hidden="true"></i><div><h2>Mevcut Stok Durumu</h2><p>Farklı ölçü birimleri toplanmaz; her malzeme kendi biriminde gösterilir.</p></div></div>
+    <div class="sm-v42-grid">
+        <aside class="sm-card sm-v42-picker">
+            <h2><i class="fas fa-warehouse text-primary mr-2" aria-hidden="true"></i>Ambar Seçimi</h2>
+            <form method="get" asp-area="Admin" asp-controller="StockMovement" asp-action="AvailableStock" id="availableStockForm">
+                <label for="availableWarehouse">Görevli Olduğunuz Ambar</label>
+                <select class="form-control" id="availableWarehouse" name="warehouseId">
+                    <option value="">— Ambar seçiniz —</option>
+                    @foreach (var wh in Model.Warehouses)
+                    {
+                        <option value="@wh.Id" selected="@(Model.WarehouseId == wh.Id)">@wh.Text</option>
+                    }
+                </select>
+                <small><i class="fas fa-info-circle mr-1" aria-hidden="true"></i>Yalnızca görevlendirildiğiniz aktif ambarlar listelenir.</small>
+            </form>
+            <div class="sm43-warehouse-art" aria-hidden="true"></div>
+            <div class="sm-v42-side-note"><i class="fas fa-shield-alt" aria-hidden="true"></i><div><strong>İş emrine ayrılan stok korunur</strong><span>İş emrinde bekleyen malzeme transfer ve diğer tüketim işlemlerine açık değildir.</span></div></div>
+        </aside>
+        <section class="sm-card sm-v42-pool" aria-labelledby="smMaterialsTitle">
+            <div class="sm-v42-pool-heading"><div><h2 id="smMaterialsTitle"><i class="fas fa-cube text-primary mr-2" aria-hidden="true"></i>Malzeme Havuzu</h2><p>Her malzeme kendi ölçü birimiyle gösterilir. Farklı birimler toplanmaz.</p></div></div>
+            @if (Model.WarehouseId is > 0)
+            {
+                <form class="sm-v42-search" method="get" asp-area="Admin" asp-controller="StockMovement" asp-action="AvailableStock" id="availableSearchForm">
+                    <input type="hidden" name="warehouseId" value="@Model.WarehouseId" />
+                    <label class="sr-only" for="availableSearch">Malzeme ara</label>
+                    <div class="input-group"><div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-search"></i></span></div><input id="availableSearch" type="search" name="search" class="form-control" value="@Model.Search" placeholder="Malzeme adı ara..." autocomplete="off" /></div>
+                </form>
+                <div class="table-responsive"><table class="table sm-v42-table">
+                    <thead><tr><th>Malzeme</th><th>Ölçü Birimi</th><th>Mevcut Stok</th><th>İş Emrine Ayrılan (Bekliyor)</th><th>Kullanılabilir Stok</th><th>Durum</th></tr></thead>
+                    <tbody>
+                    @foreach(var item in Model.StockAvailability)
+                    {
+                        <tr>
+                            <td><span class="sm45-material-name"><i class="fas fa-box" aria-hidden="true"></i><strong>@item.Material</strong></span></td>
+                            <td><span class="sm-v42-unit">@item.Unit</span></td>
+                            <td><span class="sm-v42-qty current">@item.CurrentQuantity.ToString("0.####",CultureInfo.CurrentCulture) @item.Unit</span></td>
+                            <td><span class="sm-v42-qty assigned">@item.AssignedToWorkOrderQuantity.ToString("0.####",CultureInfo.CurrentCulture) @item.Unit</span></td>
+                            <td><span class="sm-v42-qty available">@item.AvailableQuantity.ToString("0.####",CultureInfo.CurrentCulture) @item.Unit</span>
+                                <div class="sm-v42-meter"><span style="width:@(item.CurrentQuantity > 0 ? Math.Clamp((double)(item.AvailableQuantity / item.CurrentQuantity * 100m),0,100).ToString("0.##",CultureInfo.InvariantCulture) : "0")%"></span></div>
+                            </td>
+                            <td>@if(item.AvailableQuantity <= 0){<span class="sm-v42-status blocked">Tamamı İş Emrine Ayrıldı</span>}else if(item.AssignedToWorkOrderQuantity > 0){<span class="sm-v42-status partial">Kısmen Ayrıldı</span>}else{<span class="sm-v42-status ready">Kullanılabilir</span>}</td>
+                        </tr>
+                    }
+                    @if(Model.StockAvailability.Count == 0){<tr><td colspan="6" class="text-center text-muted py-5">Seçilen ambar için eşleşen stok kaydı bulunamadı.</td></tr>}
+                    </tbody></table></div>
+                @if (pages > 1)
+                {
+                    <div class="sm-v42-pager"><span>Sayfa @Model.StockAvailabilityPage / @pages</span><div>
+                        @if(Model.StockAvailabilityPage > 1){<a href="@PageLink(Model.StockAvailabilityPage - 1)" class="btn btn-outline-primary btn-sm">Önceki</a>}
+                        @if(Model.StockAvailabilityPage < pages){<a href="@PageLink(Model.StockAvailabilityPage + 1)" class="btn btn-primary btn-sm">Sonraki</a>}
+                    </div></div>
+                }
+            }
+            else
+            {
+                <div class="sm-v42-empty"><i class="fas fa-boxes" aria-hidden="true"></i><h3>Malzeme havuzu hazır</h3><p>Mevcut stokları incelemek için soldan görevli olduğunuz bir ambar seçiniz.</p></div>
+            }
+        </section>
+    </div>
+</div>
+@section Scripts {
+<script>
+(function(){
+  const warehouse=document.getElementById('availableWarehouse');
+  if(warehouse) warehouse.addEventListener('change',()=>document.getElementById('availableStockForm').requestSubmit());
+  const search=document.getElementById('availableSearch');
+  if(search){let timer;search.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>document.getElementById('availableSearchForm').requestSubmit(),550);});}
+})();
+</script>
+}

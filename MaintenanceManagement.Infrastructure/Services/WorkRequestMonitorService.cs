@@ -174,28 +174,11 @@ public sealed class WorkRequestMonitorService : IWorkRequestMonitorService
             .Where(p => p.WorkRequestId==id).Select(p => p.Description).FirstOrDefaultAsync(ct);
         var order = await _db.WorkOrders.AsNoTracking().Where(o => o.WorkRequestId == id)
             .Select(o => new { o.Id, o.WorkOrderNumber, o.CreatedAt }).FirstOrDefaultAsync(ct);
-        var actionRows = await _db.WorkRequestActions.AsNoTracking()
-            .Where(a => a.WorkRequestId == id)
-            .OrderBy(a => a.PerformedAt)
-            .Select(a => new { a.ActionType, a.PerformedAt, a.Description,
-                Actor = a.PerformedByUser.FirstName + " " + a.PerformedByUser.LastName })
-            .ToListAsync(ct);
-        var timeline = new List<WorkRequestMonitorEvent> {
-            new() { Label = "Talep oluşturuldu", Description = "Talep kaydı açıldı.", Date = x.RequestDate }
-        };
-        // Gönderim bilgisi talebin durumunda tutulur; süreçte ayrıca gösterilmez.
-        // Talep oluşturuldu adımı başlangıç hareketi olarak yeterlidir.
-        foreach (var a in actionRows.Where(a => a.ActionType != WorkRequestActionTypeEnum.Submitted))
-            timeline.Add(new WorkRequestMonitorEvent {
-                Date = a.PerformedAt,
-                Label = a.ActionType switch {
-                    WorkRequestActionTypeEnum.Converted => "İş emrine dönüştürüldü",
-                    WorkRequestActionTypeEnum.Cancelled => "Talep iptal edildi",
-                    WorkRequestActionTypeEnum.Rejected => "Talep reddedildi",
-                    _ => "Talep işlemi"
-                },
-                Description = (string.IsNullOrWhiteSpace(a.Actor) ? "" : a.Actor + " · ") + (a.Description ?? "")
-            });
+        var unified = await new UnifiedWorkTimelineReader(_db).ReadAsync(id, order?.Id, ct);
+        var timeline = unified.Select(e => new WorkRequestMonitorEvent
+        {
+            Date = e.Date, Label = e.Title, Description = e.Description
+        }).ToList();
         // V16 değerlendirme notları ayrı tabloda saklanır. Tablo henüz kurulmamışsa
         // eski taleplerin detay görüntülemesini bozmaz; tablo varsa gerçek notları okur.
         if (_db.Database.IsSqlServer())
@@ -233,15 +216,6 @@ public sealed class WorkRequestMonitorService : IWorkRequestMonitorService
                 }
             }
             finally { if (openedHere) await connection.CloseAsync(); }
-        }
-        if (order is not null) {
-            var converted = timeline.FirstOrDefault(a => a.Label == "İş emrine dönüştürüldü");
-            if (converted is null) timeline.Add(new WorkRequestMonitorEvent {
-                Label = "İş emrine dönüştürüldü", Date = order.CreatedAt,
-                Description = "Oluşan İş Emri: " + order.WorkOrderNumber
-            });
-            else if (!converted.Description.Contains(order.WorkOrderNumber, StringComparison.OrdinalIgnoreCase))
-                converted.Description = "Oluşan İş Emri: " + order.WorkOrderNumber + " · " + converted.Description;
         }
         timeline = timeline.OrderBy(a => a.Date).ToList();
         var canEvaluate = x.ResponsibleUnitId == unitId && x.SubmittedAt.HasValue

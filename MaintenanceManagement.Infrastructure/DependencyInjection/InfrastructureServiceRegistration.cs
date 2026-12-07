@@ -259,6 +259,8 @@ WorkOrderWorkflowService>();
             services.AddScoped<ITeamManagementService, TeamManagementService>();
 
             services.AddScoped<IWorkOrderNumberService, WorkOrderNumberService>();
+            services.AddScoped<IWorkOrderV20Service, WorkOrderV20Service>();
+            services.AddScoped<IWorkOrderExecutionService, WorkOrderExecutionService>();
 
             return services;
 

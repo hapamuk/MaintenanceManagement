@@ -1646,6 +1646,48 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.ToTable("WorkOrderActions");
                 });
 
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrderAssetWork", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AssetId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("RecordedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("WorkOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("WorkedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecordedByUserId");
+
+                    b.HasIndex("AssetId", "WorkedAt");
+
+                    b.HasIndex("WorkOrderId", "AssetId")
+                        .IsUnique();
+
+                    b.ToTable("WorkOrderAssetWorks", (string)null);
+                });
+
             modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrderChecklistResult", b =>
                 {
                     b.Property<int>("Id")
@@ -1693,6 +1735,51 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.ToTable("WorkOrderChecklistResults");
                 });
 
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrderDiagnosis", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Explanation")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("RecordedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("WorkFailureReasonId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkResolutionResultId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecordedByUserId");
+
+                    b.HasIndex("WorkFailureReasonId");
+
+                    b.HasIndex("WorkOrderId")
+                        .IsUnique();
+
+                    b.HasIndex("WorkResolutionResultId");
+
+                    b.ToTable("WorkOrderDiagnoses", (string)null);
+                });
+
             modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrderFile", b =>
                 {
                     b.Property<int>("Id")
@@ -1737,6 +1824,50 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.HasIndex("WorkOrderId");
 
                     b.ToTable("WorkOrderFiles");
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrderLaborEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Minutes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("RecordedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TeamMemberId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("WorkOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("WorkedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecordedByUserId");
+
+                    b.HasIndex("TeamMemberId");
+
+                    b.HasIndex("WorkOrderId", "WorkedAt");
+
+                    b.ToTable("WorkOrderLaborEntries", (string)null);
                 });
 
             modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrderMaterial", b =>
@@ -1788,6 +1919,55 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.HasIndex("WorkOrderId");
 
                     b.ToTable("WorkOrderMaterials");
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrderMaterialReservation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MaterialId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("ReservedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ReservedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("WarehouseId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkOrderId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MaterialId");
+
+                    b.HasIndex("ReservedByUserId");
+
+                    b.HasIndex("WorkOrderId", "IsActive");
+
+                    b.HasIndex("WarehouseId", "MaterialId", "IsActive");
+
+                    b.ToTable("WorkOrderMaterialReservations", (string)null);
                 });
 
             modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrderPersonnel", b =>
@@ -2970,6 +3150,27 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.Navigation("WorkOrder");
                 });
 
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrderAssetWork", b =>
+                {
+                    b.HasOne("MaintenanceManagement.Domain.Entities.Asset", null)
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkOrder", null)
+                        .WithMany()
+                        .HasForeignKey("WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrderChecklistResult", b =>
                 {
                     b.HasOne("MaintenanceManagement.Domain.Entities.User", "CheckedByUser")
@@ -2995,6 +3196,33 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.Navigation("WorkOrder");
                 });
 
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrderDiagnosis", b =>
+                {
+                    b.HasOne("MaintenanceManagement.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkFailureReason", null)
+                        .WithMany()
+                        .HasForeignKey("WorkFailureReasonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkOrder", null)
+                        .WithMany()
+                        .HasForeignKey("WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkResolutionResult", null)
+                        .WithMany()
+                        .HasForeignKey("WorkResolutionResultId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrderFile", b =>
                 {
                     b.HasOne("MaintenanceManagement.Domain.Entities.User", "UploadedByUser")
@@ -3012,6 +3240,27 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.Navigation("UploadedByUser");
 
                     b.Navigation("WorkOrder");
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrderLaborEntry", b =>
+                {
+                    b.HasOne("MaintenanceManagement.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.TeamMember", null)
+                        .WithMany()
+                        .HasForeignKey("TeamMemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkOrder", null)
+                        .WithMany()
+                        .HasForeignKey("WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrderMaterial", b =>
@@ -3041,6 +3290,39 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.Navigation("Material");
 
                     b.Navigation("StockMovement");
+
+                    b.Navigation("Warehouse");
+
+                    b.Navigation("WorkOrder");
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.WorkOrderMaterialReservation", b =>
+                {
+                    b.HasOne("MaintenanceManagement.Domain.Entities.Material", "Material")
+                        .WithMany()
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReservedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.Warehouse", "Warehouse")
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkOrder", "WorkOrder")
+                        .WithMany()
+                        .HasForeignKey("WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Material");
 
                     b.Navigation("Warehouse");
 

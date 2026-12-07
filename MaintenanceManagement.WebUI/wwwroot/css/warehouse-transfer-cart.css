@@ -6,3 +6,51 @@
 .transfer-page .transfer-catalog-controls .transfer-limit{flex-basis:100%;text-align:right}
 .transfer-page .transfer-cart-quantity{margin-top:10px;color:#284a98;font-size:.9rem;font-weight:650}
 @media(max-width:767px){.transfer-page .transfer-material{align-items:stretch;flex-direction:column}.transfer-page .transfer-catalog-controls{justify-content:space-between;max-width:none}.transfer-page .transfer-catalog-controls .transfer-limit{text-align:left}}
+
+
+/* V41 — Güzergâh seçildikten sonra iki kolon, premium geçiş ve transfer onayı */
+.transfer-page .transfer-route-card{background:linear-gradient(130deg,#fff 0%,#f4f9ff 74%,#e9f3ff 100%);
+  border:1px solid #c9dcfc;border-radius:20px;box-shadow:0 14px 36px rgba(23,68,137,.10);overflow:visible}
+.transfer-page .transfer-route-row .form-control{border-radius:11px;border:1px solid #a9c5f3;min-height:47px;color:#163969;background-color:#fff;font-weight:600}
+.transfer-page .transfer-route-row label{color:#18396a;font-size:.87rem}
+.transfer-page .transfer-route-flow{display:inline-flex;width:49px;height:49px;align-items:center;justify-content:center;
+ background:linear-gradient(135deg,#37a1ff,#0754d6);color:#fff;border-radius:50%;
+ box-shadow:0 10px 23px rgba(16,88,219,.3);font-size:1.1rem;transition:transform .25s ease}
+.transfer-page .transfer-route-card:hover .transfer-route-flow{transform:translateX(3px)}
+.transfer-page .transfer-before-selection{border:1px dashed #b6cef9;background:linear-gradient(135deg,#f7faff,#eaf3ff);
+ border-radius:17px;padding:35px 24px;margin-bottom:19px;color:#3a5883;display:flex;align-items:center;justify-content:center;gap:20px}
+.transfer-page .transfer-before-selection[hidden],.transfer-page .transfer-workspace[hidden],.transfer-confirm-overlay[hidden]{display:none!important}
+.transfer-page .transfer-before-selection strong{display:block;font-size:1.07rem;color:#1a4079}
+.transfer-page .transfer-before-selection p{margin:5px 0 0;font-size:.86rem}
+.transfer-page .transfer-before-icon{display:grid;place-items:center;min-width:62px;height:62px;border-radius:16px;
+ font-size:1.55rem;color:#2672ed;background:#dbeaff}
+.transfer-page .transfer-workspace-enter{animation:transferReveal .34s ease-out both}
+@keyframes transferReveal{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.transfer-page .transfer-panel{border-radius:19px;border:1px solid #d3e1f9;box-shadow:0 11px 27px rgba(18,60,129,.08);
+ background:#fff;min-height:390px;transition:box-shadow .25s ease,border-color .25s ease}
+.transfer-page .transfer-panel:hover{box-shadow:0 15px 31px rgba(18,60,129,.12);border-color:#b3cdf8}
+.transfer-page .transfer-panel h5{color:#102f63}
+.transfer-page .transfer-counter,.transfer-page .transfer-step{background:#e6f0ff;color:#1758c6;border:1px solid #d5e5fd}
+.transfer-page .transfer-material,.transfer-page .transfer-basket-item{background:linear-gradient(180deg,#fff,#f8fbff);
+ border-radius:12px;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.transfer-page .transfer-material:hover{transform:translateY(-2px);box-shadow:0 8px 18px #2448821c}
+.transfer-page .transfer-totals{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 14px;
+ background:#eff5ff;border-radius:12px;padding:13px 15px;margin-top:14px;font-size:.81rem;color:#526c98}
+.transfer-page .transfer-totals strong{color:#163d87;text-align:right;font-size:.9rem}
+.transfer-page #transferSubmit{border:0;border-radius:12px;min-height:47px;font-size:.96rem;font-weight:750;
+ background:linear-gradient(110deg,#3492ff,#0752d5);box-shadow:0 9px 20px #165cd532;transition:transform .2s ease,box-shadow .2s ease}
+.transfer-page #transferSubmit:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 13px 25px #165cd542}
+.transfer-confirm-overlay{position:fixed;inset:0;background:#061c3e91;z-index:9999;display:grid;place-items:center;padding:18px;backdrop-filter:blur(3px)}
+.transfer-confirm-dialog{width:min(100%,530px);background:#fff;border:1px solid #c7dcff;border-radius:22px;padding:28px;
+ box-shadow:0 24px 70px #071e4b55;animation:transferReveal .22s ease-out}
+.transfer-confirm-dialog h3{color:#103369;font-size:1.3rem;font-weight:800;margin:14px 0 6px}
+.transfer-confirm-dialog p{font-size:.88rem;color:#64799a;line-height:1.55}
+.transfer-confirm-icon{display:grid;place-items:center;width:55px;height:55px;background:#e5f0ff;color:#1961d9;border-radius:14px;font-size:23px}
+.transfer-confirm-summary{max-height:270px;overflow:auto;border-radius:12px;background:#f4f8ff;padding:14px;margin:18px 0;color:#25436f}
+.transfer-confirm-route{font-weight:800;padding:2px 0 11px;color:#1653b1;border-bottom:1px solid #d4e3ff;margin-bottom:7px}
+.transfer-confirm-line{display:flex;justify-content:space-between;gap:14px;padding:7px 0;font-size:.86rem}
+.transfer-confirm-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.transfer-confirm-actions button{border-radius:10px;min-height:42px}
+@media(max-width:991px){.transfer-page .transfer-arrow{transform:none;padding:3px 0 16px}.transfer-page .transfer-route-flow{transform:rotate(90deg)!important}}
+@media(max-width:650px){.transfer-page .transfer-before-selection{flex-direction:column;text-align:center;padding:24px 15px}.transfer-confirm-dialog{padding:21px}}
+@media(prefers-reduced-motion:reduce){.transfer-page .transfer-workspace-enter,.transfer-confirm-dialog{animation:none}.transfer-page .transfer-route-flow,.transfer-page .transfer-material,.transfer-page #transferSubmit{transition:none}}

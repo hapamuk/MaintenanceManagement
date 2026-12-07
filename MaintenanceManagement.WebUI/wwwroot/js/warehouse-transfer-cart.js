@@ -9,8 +9,20 @@
   const error = document.getElementById('transferScopeError');
   const submit = document.getElementById('transferSubmit');
   const form = document.getElementById('transferCartForm');
+  const workspace = document.getElementById('transferWorkspace');
+  const beforeSelection = document.getElementById('transferBeforeSelection');
+  const stepPill = document.getElementById('transferStepPill');
+  const totalsLines = document.getElementById('transferTotalLines');
+  const totalsQuantity = document.getElementById('transferTotalQuantity');
+  const dialog = document.getElementById('transferConfirmDialog');
+  const dialogSummary = document.getElementById('transferConfirmSummary');
+  const dialogCancel = document.getElementById('transferCancelConfirm');
+  const dialogApprove = document.getElementById('transferApproveConfirm');
   if (!source || !target || !catalog || !basket || !hidden || !form || !submit || !search || !error) return;
 
+  let approved = false;
+  let lastSource = source.value;
+  let lastTarget = target.value;
   let available = [];
   const cart = new Map();
   const draftQuantities = new Map();
@@ -35,6 +47,52 @@
     if (target.value === source.value) target.value = '';
   }
   function clearCart() { cart.clear(); draftQuantities.clear(); renderCart(); }
+  function setWorkspace(state) {
+    const ready = !!source.value && !!target.value && source.value !== target.value;
+    if (workspace) {
+      if (ready) {
+        workspace.hidden = false;
+        workspace.classList.remove('transfer-workspace-enter');
+        // Animation replays only after a genuine route change.
+        void workspace.offsetWidth;
+        workspace.classList.add('transfer-workspace-enter');
+      } else {
+        workspace.hidden = true;
+      }
+    }
+    if (beforeSelection) beforeSelection.hidden = ready;
+    if (stepPill) stepPill.textContent = ready
+       ? (state === 'loading' ? '2 / 3 — Malzemeler hazırlanıyor' : '2 / 3 — Malzeme ve sepet')
+       : '1 / 3 — Güzergâh seçimi';
+  }
+  function getOptionText(el) { return el.selectedOptions[0]?.textContent?.trim() || '—'; }
+  function updateTotals() {
+    if (totalsLines) totalsLines.textContent = String(cart.size);
+    if (totalsQuantity) totalsQuantity.textContent = quantityText([...cart.values()].reduce((sum, v) => sum + v.quantity, 0)) + ' (farklı birimler olabilir)';
+  }
+  function closeConfirm() { if(dialog) dialog.hidden = true; }
+  function showConfirm() {
+    if (!dialog || !dialogSummary) return;
+    dialogSummary.replaceChildren();
+    const heading = document.createElement('div'); heading.className = 'transfer-confirm-route';
+    heading.textContent = `${getOptionText(source)}  →  ${getOptionText(target)}`;
+    dialogSummary.append(heading);
+    for (const {item,quantity} of cart.values()) {
+      const row=document.createElement('div');row.className='transfer-confirm-line';
+      const left=document.createElement('span');left.textContent=item.text;
+      const right=document.createElement('strong');right.textContent=`${quantityText(quantity)} ${item.unit}`;
+      row.append(left,right);dialogSummary.append(row);
+    }
+    dialog.hidden=false;
+    dialogCancel?.focus();
+  }
+  function routeChanged(el, oldValue) {
+    if (cart.size && !window.confirm('Güzergâh değişirse transfer sepeti temizlenecek. Devam edilsin mi?')) {
+      el.value=oldValue; return;
+    }
+    lastSource=source.value;lastTarget=target.value;
+    loadAvailable();
+  }
 
   async function loadAvailable() {
     const requestId = ++requestNumber;
@@ -42,6 +100,7 @@
     controller = new AbortController();
     clearCart(); available = []; count.textContent = '0 malzeme'; setError();
     refreshTargets();
+    setWorkspace('loading');
     if (!source.value || !target.value) {
       empty(catalog, 'warehouse', 'Hedef ambarı seçiniz.'); return;
     }
@@ -64,6 +123,7 @@
         unit: String(coalesce(x.unit, x.Unit) || '')
       })).filter(x => Number.isInteger(x.id) && x.id > 0 && Number.isFinite(x.available) && x.available > 0);
       renderCatalog();
+      setWorkspace('ready');
     } catch (ex) {
       if (ex.name === 'AbortError' || requestId !== requestNumber) return;
       empty(catalog, 'exclamation-circle', 'Liste yüklenemedi.'); setError(ex.message);
@@ -146,6 +206,7 @@
   function renderCart() {
     basket.replaceChildren(); hidden.replaceChildren();
     cartCount.textContent = `${cart.size} kalem`;
+    updateTotals();
     if (!cart.size) {
       empty(basket, 'shopping-basket', 'Solda miktarı belirleyip Sepete Ekle butonuna basınız.');
       validate(); return;
@@ -187,11 +248,22 @@
   }
 
   form.addEventListener('submit', event => {
-    if (!validate() || !confirm('Sepetteki tüm malzemeler hedef ambara transfer edilsin mi?')) event.preventDefault();
+    if (!validate()) { event.preventDefault(); return; }
+    if (!approved) { event.preventDefault(); showConfirm(); }
+    else { submit.disabled = true; }
   });
-  source.addEventListener('change', loadAvailable);
-  target.addEventListener('change', loadAvailable);
+  dialogCancel?.addEventListener('click', closeConfirm);
+  dialog?.addEventListener('click', event => { if (event.target === dialog) closeConfirm(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && dialog && !dialog.hidden) closeConfirm(); });
+  dialogApprove?.addEventListener('click', () => {
+    if (!validate()) { closeConfirm(); return; }
+    approved=true;closeConfirm();form.requestSubmit();
+  });
+  source.addEventListener('change', () => routeChanged(source,lastSource));
+  target.addEventListener('change', () => routeChanged(target,lastTarget));
   search.addEventListener('input', renderCatalog);
   refreshTargets();
-  loadAvailable();
+  // The transfer workspace is initially hidden until both warehouses are selected.
+  setWorkspace('loading');
+  if (source.value && target.value) loadAvailable();
 })();

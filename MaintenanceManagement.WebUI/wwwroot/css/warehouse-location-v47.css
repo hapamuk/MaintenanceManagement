@@ -1,0 +1,11 @@
+/* V47: yalnızca Ambar Tanıtımı kayıtlı konum alanı. Mevcut sihirbaz stilini değiştirmez. */
+.wh47-location { min-width:0; }
+.wh47-location > label { display:block; margin-bottom:8px; font-weight:700; color:#0b2e60; }
+.wh47-notice { display:flex; align-items:flex-start; gap:8px; background:#eaf3ff; color:#244b87; border:1px solid #c9dffd; border-radius:10px; padding:10px 13px; margin:10px 0 14px; font-size:.86rem; }
+.wh47-selectors { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.wh47-selectors label { display:block; font-size:.78rem; font-weight:700; margin-bottom:5px; }
+.wh47-selected { margin:12px 0; padding:10px 12px; border-radius:10px; background:#f3f8ff; border:1px solid #d6e7ff; color:#214774; font-weight:600; }
+.wh47-map-head { display:flex; justify-content:space-between; gap:12px; align-items:center; margin:12px 0 8px; font-weight:700; color:#123c7b; }
+.wh47-map { height:280px; background:#e7f2ff; border:1px solid #c9dffd; border-radius:12px; overflow:hidden; z-index:0; }
+.wh47-hint { font-size:.78rem; color:#557095; margin-top:8px; }
+@media(max-width:800px){.wh47-selectors{grid-template-columns:1fr}.wh47-map{height:240px}}

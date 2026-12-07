@@ -9,7 +9,11 @@
     var selectedJson = JsonSerializer.Serialize(selectedIds);
     var isEdit = false;
 }
-@section Styles { <link rel="stylesheet" href="~/css/warehouse-gif.css" asp-append-version="true" /> }
+@section Styles {
+ <link rel="stylesheet" href="~/css/warehouse-gif.css" asp-append-version="true" />
+ <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+ <link rel="stylesheet" href="~/css/warehouse-location-v47.css" asp-append-version="true" />
+}
 <div class="container-fluid wh2-page" id="warehouseWizardV2"
      data-personnel-url="@Url.Action("GetPersonnelByUnit", "Warehouse", new { area = "Admin" })"
      data-org-id="@Model.UnitId" data-selected-ids="@selectedJson"
@@ -43,7 +47,21 @@
               <div class="wh2-field-grid">
                 <div class="wh2-field"><label asp-for="Code">Ambar Kodu</label><div class="wh2-readonly"><i class="fas fa-lock"></i><input asp-for="Code" id="wh2Code" readonly aria-readonly="true" /></div><small>Sistem kodudur; değiştirilemez.</small><span asp-validation-for="Code" class="text-danger small"></span></div>
                 <div class="wh2-field"><label asp-for="Name">Ambar Adı <span class="text-danger">*</span></label><input asp-for="Name" id="wh2Name" class="form-control" maxlength="150" placeholder="Örn. Bilgi İşlem Dairesi Ambarı" /><span asp-validation-for="Name" class="text-danger small"></span></div>
-                <div class="wh2-field"><label asp-for="Location">Ambar Konumu</label><input asp-for="Location" id="wh2Location" class="form-control" maxlength="250" placeholder="Örn. A Blok, Zemin Kat" /></div>
+                <div class="wh2-field wh2-field-wide wh47-location">
+                  <label for="wh47Building"><i class="fas fa-map-marker-alt text-primary"></i> Ambarın Kayıtlı Konumu <small class="text-muted">(isteğe bağlı)</small></label>
+                  <div class="wh47-notice"><i class="fas fa-info-circle"></i> Demirbaş Yerleri Tanıtımı'ndaki aktif bina, kat ve odalar kullanılır. Konum seçimi mevcut ambar kayıt düzenini değiştirmez.</div>
+                  <div class="wh47-selectors">
+                    <div><label for="wh47Building">Bina</label><select id="wh47Building" class="form-control"><option value="">Bina seçiniz...</option></select></div>
+                    <div><label for="wh47Floor">Kat</label><select id="wh47Floor" class="form-control" disabled><option value="">Önce bina seçiniz...</option></select></div>
+                    <div><label for="wh47Room">Oda / Yer</label><select id="wh47Room" class="form-control" disabled><option value="">Önce kat seçiniz...</option></select></div>
+                  </div>
+                  <input asp-for="Location" id="wh2Location" type="hidden" />
+                  <div class="wh47-selected" id="wh47Selected" role="status" aria-live="polite">Henüz konum seçilmedi.</div>
+                  <div class="wh47-map-head"><span><i class="fas fa-map-marked-alt"></i> Kayıtlı Binalar Haritası</span><button type="button" id="wh47Clear" class="btn btn-sm btn-outline-secondary">Seçimi Kaldır</button></div>
+                  <div id="wh47Map" class="wh47-map" aria-label="Kayıtlı bina konumları haritası"></div>
+                  <p class="wh47-hint" id="wh47MapHint">Haritadaki bina işaretine tıklayarak da bina seçebilirsiniz. Yeni bina veya oda eklemek için Demirbaş Yerleri Tanıtımı'nı kullanın.</p>
+                  <span asp-validation-for="Location" class="text-danger small"></span>
+                </div>
                 <div class="wh2-field wh2-field-wide"><label asp-for="Description">Açıklama</label><textarea asp-for="Description" id="wh2Description" class="form-control" rows="3" maxlength="500" placeholder="Ambar hakkında kısa açıklama..."></textarea></div>
                 <div class="wh2-field wh2-field-wide">
                   <label asp-for="IsActive">Ambar Durumu <span class="text-danger">*</span></label>
@@ -125,4 +143,8 @@
       </div></aside>
     </div>
 </div>
-@section Scripts { <script src="~/js/warehouse-gif.js" asp-append-version="true"></script> }
+@section Scripts {
+ <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+ <script src="~/js/warehouse-gif.js" asp-append-version="true"></script>
+ <script src="~/js/warehouse-location-v47.js" asp-append-version="true"></script>
+}

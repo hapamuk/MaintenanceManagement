@@ -1,10 +1,30 @@
 @{ Layout="~/Views/Shared/_AdminLayout.cshtml"; }
-@section Styles {<link rel="stylesheet" href="~/css/stock-management.css" asp-append-version="true" />}
+@section Styles {<link rel="stylesheet" href="~/css/stock-management.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/warehouse-v45.css" asp-append-version="true" />
+}
 @model MaintenanceManagement.Application.DTOs.WarehouseOperations.WarehousePageVm
-@{ ViewData["Title"]="Stok Girişi"; ViewData["IsIn"]=true; }
-<div class="container-fluid sm-page">
-<div class="sm-heading"><div class="sm-heading-icon"><i class="fas fa-box-open"></i></div><div><h1>Stok Girişi</h1><p>Yetkili olduğunuz ambar için malzeme hareketi oluşturun.</p></div></div>
+@{ ViewData["Title"]="Stok Girişi";
+    ViewData["WarehouseHeroTitle"] = "Stok Girişi";
+    ViewData["WarehouseHeroMessage"] = "Görevli olduğunuz ambara malzeme girişi yapın.";
+    ViewData["WarehouseHeroIcon"] = "fas fa-box-open"; ViewData["IsIn"]=true; }
+<div class="container-fluid sm-page sm45-page">
+    <partial name="~/Areas/Admin/Views/StockMovement/_WarehouseMainHeading.cshtml" />
 <partial name="_Menu" />
-<div class="row"><div class="col-lg-8"><partial name="_StockForm" model="Model" /></div><div class="col-lg-4"><div class="sm-card p-4"><h6 class="font-weight-bold">İşlem Bilgisi</h6><p class="text-muted small">Miktar sıfırdan büyük olmalıdır. Çıkış işlemi mevcut stok miktarını aşamaz. Yalnızca yetkili olduğunuz aktif ambarlarda işlem yapabilirsiniz.</p></div></div></div></div>
+<div class="row sm45-entry-layout">
+  <div class="col-lg-8">
+    <div class="sm45-form-heading"><i class="fas fa-box-open" aria-hidden="true"></i><div><h2>Yeni Stok Girişi</h2><p>Görevli olduğunuz ambara malzeme girişi yapın.</p></div></div>
+    <partial name="_StockForm" model="Model" />
+  </div>
+  <aside class="col-lg-4">
+    <div class="sm-card sm45-depot-card"><div class="sm45-side-title"><i class="fas fa-warehouse" aria-hidden="true"></i><h2>Ambar Bilgisi</h2></div>
+      <div class="sm45-warehouse-photo" role="img" aria-label="Depo ve forklift illüstrasyonu"></div>
+      <p>Stok girişi yalnızca görevli olduğunuz aktif ambara yapılabilir.</p>
+    </div>
+    <div class="sm-card sm45-info-card"><div class="sm45-side-title"><i class="fas fa-clipboard-check" aria-hidden="true"></i><h2>İşlem Bilgisi</h2></div>
+      <p>Miktar sıfırdan büyük olmalıdır. Kaydedilen girişler <strong>Hareket Geçmişi</strong> sekmesinde görüntülenir.</p>
+      <p class="sm45-info-note">Doğrudan stok çıkışı yapılmaz; iş emri tüketimi onayla kesinleşir.</p>
+    </div>
+  </aside>
+</div></div>
 
 @section Scripts {<script src="~/js/warehouse-scope.js" asp-append-version="true"></script>}

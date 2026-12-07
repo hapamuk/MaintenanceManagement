@@ -1,0 +1,196 @@
+@using System.Text.Json
+@using MaintenanceManagement.Application.DTOs.WorkOrderManagement
+@model WorkOrderCreateV20Options
+@{
+    ViewData["Title"] = "İş Emri Oluştur";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var wizardData = new {
+       unitId=Model.UnitId,
+       units=new [] {new {id=Model.UnitId,name=Model.UnitName}},
+       types=Model.Types.Select(x=>new{id=x.Id,name=x.Name}),
+       subTypes=Model.SubTypes.Select(x=>new{id=x.Id,parentId=x.ParentId,name=x.Name}),
+       assets=Model.Assets.Select(x=>new{id=x.Id,name=x.Name,parentId=x.ParentId,barcode=x.Barcode,usingUnitName=x.UsingUnitName}),
+       locations=Model.Locations.Select(x=>new{id=x.Id,name=x.Name,latitude=x.Latitude,longitude=x.Longitude}),
+       eligibleTriples=Model.SubTypes.Select(x=>new{unitId=Model.UnitId,typeId=x.ParentId,subTypeId=x.Id}),
+       teamMembersUrl=Url.Action("TeamMembers","WorkOrderV20",new{area="Admin"})
+   };
+    var json = JsonSerializer.Serialize(wizardData, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/work-order-create-portal.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+}
+<div class="wrp container-fluid py-3" id="wrp-create">
+    <div class="wrp-hero"><span class="wrp-hero-icon"><i class="fas fa-paper-plane"></i></span>
+        <div><div class="wrp-breadcrumb"><i class="fas fa-home"></i> &nbsp; İş Emirleri &nbsp; › &nbsp; İş Emri Oluştur</div><h2>İş Emri Oluştur</h2><p>Kendi organizasyonunuza iş emrini aynı adımlarla oluşturun.</p></div>
+        <span class="wrp-request-no-top" title="İş emri numarası kayıt sonrasında otomatik oluşturulur">İş Emri no: Kayıttan sonra</span></div>
+    <nav class="wrp-steps" aria-label="İş emri oluşturma adımları">
+        @foreach (var x in new[] { "Organizasyon", "İş Türü", "Demirbaş", "Konum", "Açıklama / Dosyalar", "Takım / Personel", "Ön İzleme" }.Select((text, i) => new { text, i })) {
+            <button type="button" class="wrp-step @(x.i == 0 ? "current" : "")" data-step="@x.i"><span class="wrp-step-dot">@(x.i+1)</span><span>@x.text</span></button>
+        }
+    </nav>
+    <div class="row"><div class="col-xl-9">
+        <form asp-area="Admin" asp-controller="WorkOrderV20" asp-action="Create" method="post" enctype="multipart/form-data" id="wrp-form" novalidate>
+            @Html.AntiForgeryToken()
+            <section class="wrp-panel" data-panel="0">
+                <h4><i class="fas fa-sitemap"></i> 1. Organizasyon</h4>
+                <div class="wrp-note mb-3"><i class="fas fa-info-circle"></i> Organizasyonunuz oturum bilgilerinizden otomatik belirlenmiştir. Başka organizasyona iş emri açılamaz.</div>
+                <div class="form-group"><label for="wrp-unit">İş Emrinin Sorumlu Organizasyonu <span class="text-danger">*</span></label>
+                    <select name="ResponsibleUnitId" id="wrp-unit" class="form-control" required><option value="@Model.UnitId" selected>@Model.UnitName</option></select></div>
+                <div class="wrp-feature-card"><i class="fas fa-building"></i><div><strong>Organizasyon yönetimiyle bağlantılı</strong><p>Sorumlu birim mevcut Unit kaydınızdan alınır; seçim değiştirilemez.</p></div></div>
+            </section>
+            <section class="wrp-panel d-none" data-panel="1">
+                <h4><i class="fas fa-tools"></i> 2. İş Türü ve İş Alt Türü</h4>
+                <div class="form-row">
+                    <div class="form-group col-md-6"><label for="wrp-type">İş Türü <span class="text-danger">*</span></label><select name="WorkTypeId" id="wrp-type" class="form-control" required disabled><option value="">Önce organizasyon seçiniz</option></select></div>
+                    <div class="form-group col-md-6"><label for="wrp-subtype">İş Alt Türü <span class="text-danger">*</span></label><select name="WorkSubTypeId" id="wrp-subtype" class="form-control" required disabled><option value="">Önce iş türü seçiniz</option></select></div>
+                </div>
+                <div class="wrp-feature-card"><i class="fas fa-info-circle"></i><div><strong>İş türü eşleştirmeleri</strong><p>Seçtiğiniz organizasyona bağlı aktif iş türleri ve alt türler listelenir. İzinler tamamlanana kadar geçici yetki modu geçerlidir.</p></div></div>
+            </section>
+            <section class="wrp-panel d-none" data-panel="2">
+                <h4><i class="fas fa-desktop"></i> 3. Demirbaş Seçimi</h4>
+                <div class="wrp-note mb-3"><i class="fas fa-info-circle"></i> Demirbaş seçimi isteğe bağlıdır. Kayıtlı konumu varsa bir sonraki adımda önerilir.</div>
+                <div class="wrp-feature-card mb-3"><i class="fas fa-laptop"></i><div><strong>Demirbaş / Varlık</strong><p>Demirbaşı seçtiğinizde konumunu otomatik getirebilir, konumu sonraki adımda değiştirebilirsiniz.</p></div></div>
+                <div class="wrp-asset-chooser">
+                    <label for="wrp-asset-filter">Demirbaş / Barkod <small class="text-muted">(isteğe bağlı)</small></label>
+                    <div class="wrp-asset-searchbox">
+                        <input id="wrp-asset-filter" class="form-control" type="text" readonly
+                               autocomplete="off" aria-label="Demirbaş seçimi"
+                               placeholder="Demirbaş seçmek için listeyi açınız" />
+                        <button type="button" id="wrp-asset-toggle" class="btn btn-primary" aria-controls="wrp-asset-catalog" aria-expanded="false">
+                            <i class="fas fa-list mr-1"></i> Demirbaş Listesi
+                        </button>
+                    </div>
+                    <select name="AssetId" id="wrp-asset" class="d-none" aria-label="Seçilen demirbaş">
+                        <option value="">Demirbaş seçmeden devam et</option>
+                    </select>
+                    <div id="wrp-chosen-asset" class="wrp-chosen-asset" aria-live="polite">
+                        <i class="fas fa-info-circle"></i><span>Demirbaş seçilmedi; bu adım isteğe bağlıdır.</span>
+                        <button type="button" id="wrp-asset-clear" class="btn btn-sm btn-outline-primary d-none">Seçimi Kaldır</button>
+                    </div>
+                    <div id="wrp-shared-asset-panel" class="wrp-shared-asset-panel d-none" aria-label="Demirbaş listesi">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <strong><i class="fas fa-boxes mr-1"></i> Demirbaş Listesi</strong>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="wrp-shared-close">Kapat</button>
+                        </div>
+                        <iframe id="wrp-shared-asset-frame" title="Demirbaş listesinden seçim" loading="lazy"
+                                data-src="@Url.Action("Index", "Assets", new { area = "Admin", picker = true })"></iframe>
+                    </div>
+                    <div id="wrp-asset-picker-panel" class="wrp-asset-picker-panel d-none" aria-hidden="true" style="display:none !important">
+                        <div class="wrp-picker-heading"><strong><i class="fas fa-desktop mr-1"></i> Demirbaşlar</strong><span id="wrp-asset-count"></span></div>
+                        <div class="wrp-picker-scroll">
+                            <table class="wrp-picker-table">
+                                <thead><tr><th>Kod / Demirbaş</th><th>Barkod</th><th>Kullanılan Organizasyon</th><th>Konum</th><th>İşlem</th></tr></thead>
+                                <tbody id="wrp-asset-catalog"></tbody>
+                            </table>
+                        </div>
+                        <div class="wrp-picker-footer"><span id="wrp-asset-page-info"></span>
+                            <div><button type="button" class="btn btn-sm btn-outline-primary" id="wrp-assets-prev" aria-label="Önceki sayfa"><i class="fas fa-chevron-left"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="wrp-assets-next" aria-label="Sonraki sayfa"><i class="fas fa-chevron-right"></i></button></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="wrp-asset-location-notice" id="wrp-asset-notice" role="status"><i class="fas fa-info-circle"></i><span>Demirbaş seçilmedi. Konumu bir sonraki adımda belirleyebilirsiniz.</span></div>
+            </section>
+            <section class="wrp-panel d-none" data-panel="3">
+                <h4><i class="fas fa-map-marker-alt"></i> 4. Konum Seçimi</h4>
+                <div class="wrp-asset-location-notice mb-3" id="wrp-location-origin" role="status"><i class="fas fa-map-pin"></i><span>Konum isteğe bağlıdır. Haritadan kayıtlı veya serbest bir yer seçebilirsiniz.</span></div>
+                <div id="wrp-auto-location-banner" class="wrp-auto-location-banner d-none" role="status">
+                    <div class="wrp-auto-location-icon"><i class="fas fa-map-marker-alt"></i></div>
+                    <div class="wrp-auto-location-text"><strong>Demirbaşın kayıtlı konumu kullanılıyor</strong>
+                        <p id="wrp-auto-location-name" class="mb-0"></p>
+                        <small>Demirbaş Yeri Tanıtımı üzerinden alınan konumdur. İsterseniz konumu değiştirebilirsiniz.</small>
+                    </div>
+                    <button type="button" id="wrp-unlock-location" class="btn btn-primary"><i class="fas fa-edit mr-1"></i> Konumu Değiştir</button>
+                </div>
+                <div id="wrp-location-controls">
+                <hr />
+                <h5>Konum seçimi <small class="text-muted">(isteğe bağlı)</small></h5>
+                <p class="wrp-muted">Harita başlangıçta işaretçisiz açılır. Kayıtlı konumları görüntüleyebilir veya haritadan istediğiniz noktayı seçebilirsiniz.</p>
+                <div class="wrp-address-tools" aria-label="Kocaeli ilçe mahalle harita araması">
+                    <div class="wrp-field"><label for="wrp-province">İl</label><select class="form-control" id="wrp-province"><option value="41" selected>Kocaeli</option></select></div>
+                    <div class="wrp-field"><label for="wrp-district">İlçe</label><select class="form-control" id="wrp-district"><option value="">İlçe seçiniz</option></select></div>
+                    <div class="wrp-field"><label for="wrp-neighborhood">Mahalle</label><select class="form-control" id="wrp-neighborhood" disabled><option value="">Önce ilçe seçiniz</option></select></div>
+                    <button type="button" id="wrp-address-find" class="btn btn-primary"><i class="fas fa-search-location mr-1"></i> Haritada Bul</button>
+                </div>
+                <p class="wrp-address-help" id="wrp-address-help" role="status" aria-live="polite">İl Kocaeli seçilidir. İlçe ve mahalle verileri yüklendiğinde listelenecektir.</p>
+                <div class="mb-3" role="group" aria-label="Konum seçim şekli">
+                    <button type="button" class="btn btn-outline-primary wrp-mode" data-mode="registered"><i class="fas fa-map-marker-alt mr-1"></i> Kayıtlı Yerleri Göster</button>
+                    <button type="button" class="btn btn-outline-primary wrp-mode" data-mode="free"><i class="fas fa-crosshairs mr-1"></i> Haritadan Nokta Seç</button>
+                    <button type="button" class="btn btn-link" id="wrp-clear-location">Konumu Temizle</button>
+                </div>
+                <div class="wrp-map-shell mb-3">
+                    <div id="wrp-map" class="wrp-map" role="region" aria-label="Konum haritası"></div>
+                    <div class="wrp-map-toolbar">
+                        <button type="button" class="btn btn-light btn-sm" id="wrp-map-center" title="Haritanın ortasındaki noktayı seç"><i class="fas fa-crosshairs mr-1"></i> Harita Ortasını Seç</button>
+                        <button type="button" class="btn btn-light btn-sm" id="wrp-map-current" title="Konum izni gerektirir"><i class="fas fa-location-arrow mr-1"></i> Bulunduğum Yere Git</button>
+                        <button type="button" class="btn btn-light btn-sm" id="wrp-map-show-locations"><i class="fas fa-map-marked-alt mr-1"></i> Kayıtlı Noktalar</button>
+                    </div>
+                </div>
+                <div id="wrp-map-status" class="wrp-map-status mb-3" role="status" aria-live="polite">Konum seçilmedi. Kayıtlı yerleri açabilir veya serbest nokta seçimine geçebilirsiniz.</div>
+                <div id="wrp-registered-fields">
+                    <button type="button" class="btn btn-outline-primary mb-3" id="wrp-registered-toggle" aria-expanded="false"><i class="fas fa-map-pin mr-1"></i> Kayıtlı Şube / Kat / Oda Seç</button>
+                    <div id="wrp-registered-panel" class="d-none mb-3">
+                        <label for="wrp-location">Kayıtlı Yer / Şube</label>
+                        <select name="SiteLocationId" id="wrp-location" class="form-control"><option value="">Konum seçmeden devam et</option></select>
+                        <div class="wrp-note mt-2">Mevcut SiteLocation kayıtları gösterilir. Demirbaş Yeri Tanıtımı'ndaki kat ve oda hiyerarşisi ayrı tablolarla tutuluyorsa bu alanların veri eşleştirmesi gereklidir.</div>
+                    </div>
+                </div>
+                <div id="wrp-free-fields" class="d-none mb-3">
+                    <div class="wrp-note mb-2">Haritada bir noktaya tıklayın; işaretçiyi sürükleyerek konumu değiştirebilirsiniz.</div>
+                    <div class="form-row">
+                        <div class="form-group col-md-6"><label for="wrp-lat">Enlem</label><input type="number" step="any" min="-90" max="90" name="Latitude" id="wrp-lat" class="form-control" readonly /></div>
+                        <div class="form-group col-md-6"><label for="wrp-lng">Boylam</label><input type="number" step="any" min="-180" max="180" name="Longitude" id="wrp-lng" class="form-control" readonly /></div>
+                    </div>
+                    <label for="wrp-location-desc">Konum açıklaması</label>
+                    <input name="LocationDescription" id="wrp-location-desc" maxlength="500" class="form-control" placeholder="Örn. şube binası dışındaki otopark" />
+                </div>
+                </div><!-- /wrp-location-controls -->
+                <div id="wrp-manual-location-notice" class="wrp-note mt-2 d-none">Konum değişikliği yalnızca bu iş emrine uygulanır; demirbaşın envanterdeki konumu değiştirilmez.</div>
+            </section>
+            <section class="wrp-panel d-none" data-panel="4">
+                <h4><i class="fas fa-file-alt"></i> 5. Açıklama ve Dosyalar</h4>
+<label for="wrp-description">İş Emri Açıklaması <span class="text-danger">*</span></label>
+                <textarea name="Description" id="wrp-description" rows="6" maxlength="2000" minlength="10" class="form-control" required placeholder="Yapılacak işi en az 10 karakterle açıklayınız."></textarea>
+                <div class="d-flex justify-content-between"><small class="wrp-muted">Sorunu, konumu ve beklenen desteği açıklayın.</small><small id="wrp-desc-count" class="wrp-muted">0 / 2000</small></div>
+                <div class="wrp-upload-block mt-4">
+                    <div class="wrp-section-heading"><i class="fas fa-paperclip"></i><div><strong>PDF / Görsel Ekleri</strong><small>En fazla 5 dosya, her biri en fazla 10 MB • PDF, JPG, PNG</small></div></div>
+                    <div class="wrp-dropzone" id="wrp-dropzone" tabindex="0" role="button" aria-label="Dosya eklemek için seçin veya sürükleyin">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <strong>Dosyaları buraya sürükleyin veya seçin</strong>
+                        <span>Arızaya ait ekran görüntüsü, fotoğraf veya PDF ekleyebilirsiniz.</span>
+                        <button class="btn btn-outline-primary" type="button" id="wrp-browse">Dosya Seç</button>
+                    </div>
+                    <input type="file" name="Files" id="wrp-files" class="d-none" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+                    <div id="wrp-file-error" role="alert" class="text-danger small mt-2" aria-live="polite"></div>
+                    <div id="wrp-file-list" class="wrp-file-list mt-3"></div>
+                </div>
+            </section>
+            <section class="wrp-panel d-none" data-panel="5">
+                <h4><i class="fas fa-users"></i> 6. Takım ve Personel Atama</h4>
+                <div class="wrp-note mb-3"><i class="fas fa-info-circle"></i> Yalnızca kendi organizasyonunuza bağlı aktif takımlar ve üyeleri gösterilir. En az bir görevli personel seçiniz.</div>
+                <div class="form-group"><label for="wrp-team">Görevli Takım <span class="text-danger">*</span></label>
+                    <select id="wrp-team" name="TeamId" class="form-control" required><option value="">Takım seçiniz</option>
+                      @foreach(var t in Model.Teams){<option value="@t.Id">@t.Name</option>}
+                    </select></div>
+                <label>Görevli Personeller <span class="text-danger">*</span></label>
+                <div class="wrp-team-members" id="wrp-team-members" role="group" aria-label="Takım personeli">Önce takım seçiniz.</div>
+                <div class="wrp-note mt-3"><i class="fas fa-info-circle"></i> İş emri kaydedildiğinde seçilen kişilere atanır ve İş Emri İzleme ekranında <strong>Personele Atandı</strong> olarak görünür.</div>
+            </section>
+            <section class="wrp-panel d-none" data-panel="6">
+                <h4><i class="fas fa-eye"></i> 7. İş Emri Ön İzleme</h4>
+                <div class="wrp-preview-head"><i class="fas fa-clipboard-check"></i><div><strong>İş emrini gözden geçirin</strong><small>Bilgileri kontrol edin. İş emri numarası kayıt sonrasında oluşturulur.</small></div></div>
+                <div id="wrp-review" class="wrp-review wrp-review-modern"></div>
+                <div class="wrp-preview-info"><i class="fas fa-info-circle"></i> Oluşturduktan sonra iş emrini İş Emri İzleme ekranından takip edebilirsiniz.</div>
+            </section>
+            <div class="wrp-actions"><button type="button" class="btn btn-outline-primary" id="wrp-back"><i class="fas fa-arrow-left mr-1"></i> Geri</button>
+                <div class="ml-auto d-flex flex-wrap" style="gap:.5rem"><button type="button" class="btn btn-outline-primary" id="wrp-preview-jump"><i class="fas fa-eye mr-1"></i> Ön İzleme</button><button type="button" class="btn btn-primary" id="wrp-next">İleri <i class="fas fa-arrow-right ml-1"></i></button>
+                <button type="submit" class="btn btn-primary d-none" id="wrp-save"><i class="fas fa-paper-plane mr-1"></i> İş Emrini Oluştur</button></div></div>
+        </form>
+    </div><aside class="col-xl-3"><div class="wrp-summary"><h5><i class="fas fa-clipboard-check"></i> İş Emri Özeti</h5><p class="wrp-summary-lead">İş emrinin kayıt öncesi özetini aşağıda görebilirsiniz.</p><div class="wrp-progress-summary"><span>Tamamlanma Durumu</span><strong id="wrp-progress-percent">%0</strong></div><div class="wrp-progress-track"><div id="wrp-progress-fill"></div></div><dl id="wrp-summary"></dl><hr/><small>İş emrini oluşturan kullanıcı ve organizasyon oturumdan alınır. Konum ve demirbaş isteğe bağlıdır.</small></div></aside></div>
+</div>
+<script id="wrp-data" type="application/json">@Html.Raw(json.Replace("<", "\\u003C"))</script>
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="~/js/work-order-create-portal.js" asp-append-version="true"></script>
+}

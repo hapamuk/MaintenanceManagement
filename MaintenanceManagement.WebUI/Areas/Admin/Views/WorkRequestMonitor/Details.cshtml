@@ -43,7 +43,7 @@
           @foreach (var entry in Model.Timeline) {
             <div class="wrmon18-event"><strong>@entry.Label</strong>
               <small><i class="far fa-calendar-alt mr-1"></i>@entry.Date.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
-              <p>@entry.Description</p>
+              <p style="white-space:pre-line">@entry.Description</p>
             </div>
           }
           @if (!string.IsNullOrWhiteSpace(Model.Request.WorkOrderNumber)) {

@@ -190,6 +190,12 @@ namespace MaintenanceManagement.Infrastructure.Data
         public DbSet<WorkOrderMaterial> WorkOrderMaterials
         { get; set; } = null!;
 
+        // V28: İş emri gerçekleştirme ilişki kayıtları.
+        public DbSet<WorkOrderMaterialReservation> WorkOrderMaterialReservations { get; set; } = null!;
+        public DbSet<WorkOrderLaborEntry> WorkOrderLaborEntries { get; set; } = null!;
+        public DbSet<WorkOrderAssetWork> WorkOrderAssetWorks { get; set; } = null!;
+        public DbSet<WorkOrderDiagnosis> WorkOrderDiagnoses { get; set; } = null!;
+
         #endregion
 
 
@@ -1091,6 +1097,55 @@ namespace MaintenanceManagement.Infrastructure.Data
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
+            #endregion
+
+            // V31: Rezerve malzemeler onay öncesinde fiziksel stoktan düşülmez.
+            modelBuilder.Entity<WorkOrderMaterialReservation>(e =>
+            {
+                e.ToTable("WorkOrderMaterialReservations");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Quantity).HasPrecision(18, 4);
+                e.HasIndex(x => new { x.WarehouseId, x.MaterialId, x.IsActive });
+                e.HasIndex(x => new { x.WorkOrderId, x.IsActive });
+                e.HasOne(x => x.WorkOrder).WithMany().HasForeignKey(x => x.WorkOrderId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.Warehouse).WithMany().HasForeignKey(x => x.WarehouseId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.Material).WithMany().HasForeignKey(x => x.MaterialId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne<User>().WithMany().HasForeignKey(x => x.ReservedByUserId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            #region V28 İş Emri Gerçekleştirme
+            modelBuilder.Entity<WorkOrderLaborEntry>(e =>
+            {
+                e.ToTable("WorkOrderLaborEntries");
+                e.HasKey(x => x.Id);
+                e.HasIndex(x => new { x.WorkOrderId, x.WorkedAt });
+                e.HasOne<WorkOrder>().WithMany().HasForeignKey(x => x.WorkOrderId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne<TeamMember>().WithMany().HasForeignKey(x => x.TeamMemberId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne<User>().WithMany().HasForeignKey(x => x.RecordedByUserId).OnDelete(DeleteBehavior.Restrict);
+                e.Property(x => x.Note).HasMaxLength(500);
+            });
+            modelBuilder.Entity<WorkOrderAssetWork>(e =>
+            {
+                e.ToTable("WorkOrderAssetWorks");
+                e.HasKey(x => x.Id);
+                e.HasIndex(x => new { x.WorkOrderId, x.AssetId }).IsUnique();
+                e.HasIndex(x => new { x.AssetId, x.WorkedAt });
+                e.HasOne<WorkOrder>().WithMany().HasForeignKey(x => x.WorkOrderId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne<Asset>().WithMany().HasForeignKey(x => x.AssetId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne<User>().WithMany().HasForeignKey(x => x.RecordedByUserId).OnDelete(DeleteBehavior.Restrict);
+                e.Property(x => x.Description).HasMaxLength(1000);
+            });
+            modelBuilder.Entity<WorkOrderDiagnosis>(e =>
+            {
+                e.ToTable("WorkOrderDiagnoses");
+                e.HasKey(x => x.Id);
+                e.HasIndex(x => x.WorkOrderId).IsUnique();
+                e.HasOne<WorkOrder>().WithMany().HasForeignKey(x => x.WorkOrderId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne<WorkFailureReason>().WithMany().HasForeignKey(x => x.WorkFailureReasonId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne<WorkResolutionResult>().WithMany().HasForeignKey(x => x.WorkResolutionResultId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne<User>().WithMany().HasForeignKey(x => x.RecordedByUserId).OnDelete(DeleteBehavior.Restrict);
+                e.Property(x => x.Explanation).HasMaxLength(2000).IsRequired();
+            });
             #endregion
 
             #region SQL Server Cascade Delete Prevention

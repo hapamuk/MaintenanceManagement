@@ -1,0 +1,726 @@
+@model MaintenanceManagement.Application.DTOs.WorkOrderManagement.WorkOrderV21Detail
+@using MaintenanceManagement.Domain.Enums
+@using MaintenanceManagement.Application.DTOs.WorkOrderExecution
+@using MaintenanceManagement.WebUI.Areas.Admin.Controllers
+@{
+    ViewData["Title"] = "İş Emri Detayı";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var exec = ViewBag.Execution as WorkOrderExecutionVm ?? new WorkOrderExecutionVm();
+    var oldFiles = ViewBag.OrderAttachments as IEnumerable<WorkOrderV20Controller.UploadedOrderAttachment>;
+    var step = Math.Clamp(int.TryParse(Context.Request.Query["step"].ToString(), out var requestedStep) ? requestedStep : 1, 1, 7);
+    var started = Model.Status == WorkStatusEnum.InProgress;
+    var statusText = Model.Status switch {
+        WorkStatusEnum.New when Model.HasAssignment => "Personele Atandı",
+        WorkStatusEnum.New => "Yeni",
+        WorkStatusEnum.InProgress => "Devam Ediyor",
+        WorkStatusEnum.PendingApproval => "Onay Bekliyor",
+        WorkStatusEnum.Completed => "Tamamlandı",
+        WorkStatusEnum.Cancelled => "İptal Edildi", _ => Model.Status.ToString()
+    };
+    var stageNames = new[] { "Belgeler", "Personel ve Saat", "Malzemeler", "Demirbaşlar", "Açıklama", "Arıza ve Sonuç", "Onaya Gönder" };
+    // Sadece kalıcı gerçekleşmiş iş emri yaşam döngüsü olayları.
+    var lifecycleTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        "Talep oluşturuldu", "İş emrine dönüştürüldü", "İş emri oluşturuldu",
+        "Personele atandı", "Personel görevi sonlandırıldı", "İşe başlandı",
+        "Onaya gönderildi (Onay bekliyor)", "Onaya gönderildi",
+        "Geri çevrildi", "Onaylandı", "Tamamlandı", "İptal edildi",
+        "Talep iptal edildi", "Talep reddedildi"
+    };
+    var lifecycleEvents = Model.Timeline.Where(e => lifecycleTitles.Contains(e.Title)).ToList();
+    var attachmentCount = exec.Files.Count + (oldFiles?.Count() ?? 0);
+    var laborMinutes = exec.Labor.Sum(x => x.Minutes);
+    var materialCount = exec.ReservedMaterials.Count + exec.Materials.Count;
+    var assetCount = exec.AssetWorks.Select(x => x.AssetId).Distinct().Count();
+    var hasWorkDescription = !string.IsNullOrWhiteSpace(exec.Explanation);
+    var hasDiagnosis = !string.IsNullOrWhiteSpace(exec.ReasonName) && !string.IsNullOrWhiteSpace(exec.ResultName);
+    var approvalSent = Model.Status == WorkStatusEnum.PendingApproval || Model.Status == WorkStatusEnum.Completed;
+    // İsteğe bağlı adımlar atlanabilir: yüzde, kaydedilmiş bilgi kapsamını gösterir.
+    var completedStageCount = (attachmentCount > 0 ? 1 : 0)
+        + (exec.Labor.Count > 0 ? 1 : 0)
+        + (materialCount > 0 ? 1 : 0)
+        + (assetCount > 0 ? 1 : 0)
+        + (hasWorkDescription ? 1 : 0)
+        + (hasDiagnosis ? 1 : 0)
+        + (approvalSent ? 1 : 0);
+    var completionPercent = (int)Math.Round(completedStageCount * 100m / 7m, 0);
+
+}
+<style>
+.wo28{color:#132a54;max-width:1750px;margin:auto}
+.wo28 .hero{border:1px solid #c8defd;border-radius:20px;background:linear-gradient(110deg,#fff,#eaf4ff);padding:21px 24px;box-shadow:0 10px 28px #2761b51a}
+.wo28 .hero h2{font-weight:900;color:#10275d;font-size:1.65rem}
+.wo28 .status{display:inline-block;border-radius:30px;padding:8px 14px;background:#deeeff;color:#075ed3;font-weight:800;font-size:.81rem}
+.wo28 .status.waiting{background:#fff0ce;color:#985900}
+.wo28 .status.done{background:#ddf7e7;color:#116b39}
+.wo28 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:15px 0}
+.wo28 .stat{background:#fff;border:1px solid #d9e6fa;border-radius:14px;padding:14px;min-height:83px;box-shadow:0 4px 11px #234e9010}
+.wo28 .stat small{display:block;color:#6480ad;font-size:.76rem;margin-bottom:5px}
+.wo28 .stat strong{overflow-wrap:anywhere;font-size:.95rem}
+.wo28 .panel{background:#fff;border:1px solid #d5e4fb;border-radius:17px;box-shadow:0 8px 20px #1a58ad16;overflow:hidden;margin-bottom:15px}
+.wo28 .panel-title{font-weight:850;font-size:1.06rem;padding:16px 18px;border-bottom:1px solid #e1eafa;color:#13366e;background:#f7faff}
+.wo28 .panel-body{padding:17px 19px}
+.wo28 .information{display:grid;grid-template-columns:160px minmax(0,1fr);gap:9px;border-bottom:1px solid #e3eafa;padding:10px 2px}
+.wo28 .information small{font-weight:700;color:#5577a8}
+.wo28 .information strong{overflow-wrap:anywhere}
+.wo28 .steps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;padding:12px;border:1px solid #cfe0fc;background:#f4f9ff;border-radius:16px;margin-bottom:17px}
+.wo28 .step{font-size:.72rem;text-align:center;color:#5273a0;padding:11px 4px;border-radius:10px;text-decoration:none;border:1px solid transparent;font-weight:750;display:flex;flex-direction:column;gap:8px;align-items:center}
+.wo28 .step:hover{background:#e4efff;text-decoration:none;color:#075fdb}
+.wo28 .step.active{background:#e1efff;border-color:#85b9ff;color:#0756c5}
+.wo28 .step .dot{width:33px;height:33px;border:2px solid #bad1f3;border-radius:50%;display:grid;place-items:center;font-size:1rem;background:white}
+.wo28 .step.active .dot{background:#126ef3;color:white;border-color:#126ef3}
+.wo28 .form-control{border-radius:10px;border-color:#bcd4f5;min-height:42px}
+.wo28 .btn{border-radius:10px;font-weight:750}
+.wo28 .btn-primary{background:linear-gradient(110deg,#1686ff,#064bcf);border:0}
+.wo28 .start{font-size:1.05rem;padding:12px 24px;box-shadow:0 5px 17px #1769dc44}
+.wo28 .work-banner{background:linear-gradient(110deg,#e8f4ff,#dcecff);border:1px solid #c1dfff;border-radius:13px;padding:15px;margin:15px 0}
+.wo28 .line{padding:0 0 20px 23px;border-left:2px solid #a0c7ff;margin-left:5px;position:relative}
+.wo28 .line:before{content:'';position:absolute;left:-7px;top:2px;width:12px;height:12px;border-radius:100%;background:#2475ed;border:2px solid white}
+.wo28 .line strong{color:#164782;display:block}
+.wo28 .line small{display:block;color:#7690ac;margin-top:5px}
+.wo28 .line p{white-space:pre-line;margin:5px 0 0;font-size:.82rem}
+.wo28 .work-row{border:1px solid #dbe9fa;padding:12px;border-radius:10px;margin:8px 0;background:#f8fbff}
+.wo28 .action-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:24px;flex-wrap:wrap}
+.wo28 .wo28-submit-approval{display:block;width:100%;max-width:360px;min-height:54px;margin:20px auto 6px;font-size:1.08rem;background:linear-gradient(115deg,#127cf6,#073fb8);box-shadow:0 7px 20px #185fd347}
+.wo28 .wo28-labor-table td{vertical-align:middle}
+@@media(max-width:1100px){.wo28 .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.wo28 .steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@@media(max-width:650px){.wo28 .stats{grid-template-columns:1fr 1fr}.wo28 .steps{grid-template-columns:repeat(2,minmax(0,1fr))}.wo28 .information{grid-template-columns:1fr}}
+  .wo28 .wo31-picker-panel {margin-top:13px;border:1px solid #cbdffc;border-radius:13px;padding:13px;background:#f6faff}
+  .wo28 .wo31-picker-panel iframe{height:550px;max-height:65vh;width:100%;border:1px solid #d9e7fa;border-radius:10px}
+  .wo28 .wo31-add-btn{background:#135fe9;color:#fff;border:0;box-shadow:0 4px 12px #1769de33;padding:10px 22px}
+  .wo28 .wo31-add-btn:hover{color:#fff;background:#0849bc}
+  .wo28 .wo31-reserved {border:1px solid #d5e6fb;background:#f8fbff;border-radius:12px;padding:12px;margin:10px 0}
+
+/* V34 – Belge yükleme ve sağda ayrıştırılmış iş emri özeti / süreç kartları */
+.wo28 .wo34-doc-intro{display:flex;gap:15px;align-items:flex-start;margin:2px 0 18px}
+.wo28 .wo34-doc-intro-icon{width:54px;height:54px;flex:none;display:grid;place-items:center;border-radius:14px;background:#e4f1ff;color:#0869ea;font-size:24px}
+.wo28 .wo34-doc-intro h5{margin:1px 0 5px;font-weight:900;color:#102d65}
+.wo28 .wo34-help{border-radius:12px;background:#e9f3ff;border:1px solid #d0e4ff;color:#375d90;padding:13px 15px;margin-bottom:16px;line-height:1.55;font-size:.85rem}
+.wo28 .wo34-drop{border:2px dashed #81b5f4;border-radius:16px;background:linear-gradient(125deg,#f4faff,#e8f4ff);padding:31px 18px;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:9px;cursor:pointer;transition:.2s border-color,.2s background,.2s box-shadow}
+.wo28 .wo34-drop:hover,.wo28 .wo34-drop:focus-visible,.wo28 .wo34-drop.dragover{outline:0;border-color:#0869ec;box-shadow:0 0 0 4px #d4e7ff;background:#e5f2ff}
+.wo28 .wo34-drop>i{font-size:42px;color:#1171f0}
+.wo28 .wo34-drop strong{font-size:1.08rem;color:#12356f}
+.wo28 .wo34-drop span{font-size:.86rem;color:#627fa3}
+.wo28 .wo34-drop .wo34-trigger{background:#fff;color:#0b62da;border:1px solid #70a5f1;border-radius:10px;padding:9px 21px;font-weight:800;cursor:pointer}
+.wo28 .wo34-drop .wo34-trigger:hover{background:#dfeeff}
+.wo28 .wo34-doc-section{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:20px 0 10px}
+.wo28 .wo34-doc-section h6{margin:0;font-weight:850;color:#15396e}
+.wo28 .wo34-doc-file{display:flex;align-items:center;gap:13px;background:#fff;border:1px solid #d9e7fa;border-radius:12px;margin:8px 0;padding:11px 13px;min-width:0}
+.wo28 .wo34-doc-file>i{font-size:23px;color:#1471ef}
+.wo28 .wo34-doc-file .wo34-file-body{flex:1;min-width:0;overflow-wrap:anywhere}
+.wo28 .wo34-doc-file .wo34-file-body strong{display:block;font-size:.88rem;color:#183d75}
+.wo28 .wo34-doc-file small{display:block;color:#7c8faa;margin-top:3px}
+.wo28 .wo34-doc-empty{border:1px dashed #d0def4;border-radius:12px;text-align:center;color:#7b8ba4;padding:18px;background:#f7faff}
+.wo28 .wo34-preview-list{margin-top:12px}
+.wo28 .wo34-upload-controls{display:flex;justify-content:flex-end;margin-top:13px}
+.wo28 .wo34-action-primary{border:0;border-radius:11px;padding:11px 19px;color:#fff;background:linear-gradient(125deg,#208aff,#0752d8);font-weight:850;box-shadow:0 5px 13px #1566cc33}
+.wo28 .wo34-action-primary:disabled{opacity:.5;box-shadow:none;cursor:not-allowed}
+.wo28 .wo34-sidebar-panel .panel-title{display:flex;gap:9px;align-items:center}
+.wo28 .wo34-sidebar-panel .information{display:grid;grid-template-columns:minmax(95px,41%) minmax(0,1fr);gap:7px;padding:10px 0}
+.wo28 .wo34-sidebar-panel .information small{font-size:.77rem}
+.wo28 .wo34-sidebar-panel .information strong{font-size:.86rem}
+.wo28 .wo34-sidebar-panel .information:last-child{border-bottom:0}
+.wo28 .wo34-status-pill{background:#edf5ff;color:#0d61d1;border:1px solid #cfdef6;border-radius:999px;padding:5px 10px;font-size:.77rem;font-weight:800}
+.wo28 .wo34-timeline-panel{margin-top:15px}
+.wo28 .wo34-sidebar-sticky{position:sticky;top:17px}
+.wo28 .wo34-rail-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:#6c84a6;font-weight:850;margin:0 0 8px 3px}
+@@media(max-width:991px){.wo28 .wo34-sidebar-sticky{position:static}}
+
+/* V35 — İş Talebi Oluştur'a benzer, çalışma kayıtlarına bağlı canlı özet */
+.wo28 .wo35-progress{margin:3px 0 15px}
+.wo28 .wo35-progress-head{display:flex;justify-content:space-between;align-items:center;font-size:.81rem;font-weight:800;color:#173c78;margin-bottom:8px}
+.wo28 .wo35-progress-head strong{font-size:1.25rem;color:#086bf0}
+.wo28 .wo35-progress-track{height:9px;background:#d8e6fa;border-radius:20px;overflow:hidden}
+.wo28 .wo35-progress-fill{height:100%;background:linear-gradient(90deg,#1388ff,#0752df);border-radius:20px;transition:width .2s ease}
+.wo28 .wo35-stage{padding:11px 0;border-top:1px solid #e2edfb}
+.wo28 .wo35-stage:first-child{border-top:0}
+.wo28 .wo35-stage-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.wo28 .wo35-stage-title{font-size:.82rem;font-weight:850;color:#194476}
+.wo28 .wo35-stage-value{font-size:.88rem;color:#122c56;overflow-wrap:anywhere;white-space:pre-wrap}
+.wo28 .wo35-stage-sub{font-size:.76rem;color:#7086a7;margin-top:3px;overflow-wrap:anywhere}
+.wo28 .wo35-stage-status{font-size:.69rem;font-weight:850;border-radius:999px;padding:4px 8px;background:#eaf3ff;color:#135dc5;white-space:nowrap}
+.wo28 .wo35-stage-status.is-complete{background:#e4f8ec;color:#15733a}
+.wo28 .wo35-summary-note{font-size:.76rem;color:#6983a6;line-height:1.45;margin:11px 0 0}
+
+/* V36 – Kompakt başlık ve açılır, kaynak verisinden beslenen iş emri bilgi kartı */
+.wo28 .wo36-hero{padding:16px 20px;border-radius:17px}
+.wo28 .wo36-hero h2{font-size:1.35rem;line-height:1.35;margin:0 0 6px}
+.wo28 .wo36-meta{font-size:.8rem;color:#506e9f;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.wo28 .wo36-meta span+span:before{content:'|';margin-right:12px;color:#afc7ea}
+.wo28 .wo36-info{border:1px solid #cbdffc;border-radius:15px;background:#fff;box-shadow:0 5px 15px #1a58ad14;margin:13px 0 16px;overflow:hidden}
+.wo28 .wo36-info summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f6faff;padding:13px 17px;color:#153a73}
+.wo28 .wo36-info summary::-webkit-details-marker{display:none}
+.wo28 .wo36-info summary:focus-visible{outline:3px solid #7baeff;outline-offset:-3px}
+.wo28 .wo36-info summary .wo36-icon{width:38px;height:38px;border-radius:11px;background:#e1efff;color:#076bdb;display:grid;place-items:center;flex:none;font-size:17px}
+.wo28 .wo36-info summary .wo36-heading{font-weight:850;display:block}
+.wo28 .wo36-info summary .wo36-caption{display:block;color:#6b83a5;font-size:.77rem;margin-top:2px}
+.wo28 .wo36-info summary .wo36-arrow{transition:transform .2s}
+.wo28 .wo36-info[open] summary .wo36-arrow{transform:rotate(180deg)}
+.wo28 .wo36-details{padding:15px 18px}
+.wo28 .wo36-details-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:25px;row-gap:0}
+.wo28 .wo36-detail{display:grid;grid-template-columns:minmax(120px,40%) minmax(0,1fr);gap:9px;align-items:start;padding:10px 0;border-bottom:1px solid #e3ecfa;font-size:.86rem}
+.wo28 .wo36-detail .wo36-label{color:#607da6;font-weight:650}
+.wo28 .wo36-detail .wo36-value{color:#153766;font-weight:750;overflow-wrap:anywhere}
+.wo28 .wo36-description{padding:13px 15px;margin-top:13px;background:#eaf3ff;border-radius:10px;display:flex;gap:12px;align-items:start;color:#173a70;white-space:pre-line;font-size:.87rem}
+.wo28 .wo36-description strong{white-space:nowrap}
+.wo28 .wo36-summary-compact{padding-bottom:5px}
+.wo28 .wo37-source-asset{border:1px solid #82baff;background:linear-gradient(115deg,#ecf6ff,#f8fbff);border-left:5px solid #1478ef;border-radius:12px;padding:15px;margin:15px 0;color:#164579}
+.wo28 .wo37-source-asset small{font-weight:750;color:#557da8}
+.wo28 .wo37-source-chip{display:inline-flex;align-items:center;background:#d8f4e5;color:#126e41;border-radius:999px;padding:7px 12px;font-weight:850;font-size:.76rem}
+.wo28 .wo37-source-text{color:#135cba;font-weight:700}
+@@media(max-width:850px){.wo28 .wo36-details-grid{grid-template-columns:1fr}.wo28 .wo36-description{flex-wrap:wrap}}
+@@media(max-width:500px){.wo28 .wo36-detail{grid-template-columns:1fr;gap:2px}.wo28 .wo36-hero h2{font-size:1.15rem}}
+</style>
+<div class="container-fluid wo28 py-3">
+    <div class="small font-weight-bold text-primary mb-2">İŞ EMİRLERİ / İZLEME / DETAY</div>
+    <div class="hero wo36-hero">
+        <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap:12px">
+            <div>
+                <h2><i class="fas fa-tools text-primary mr-2" aria-hidden="true"></i>@Model.Number · @Model.Title</h2>
+                <div class="wo36-meta">
+                    <span><i class="fas fa-building mr-1" aria-hidden="true"></i>@Model.UnitName</span>
+                    <span><i class="fas fa-layer-group mr-1" aria-hidden="true"></i>@Model.TeamName</span>
+                    <span><i class="fas fa-user mr-1" aria-hidden="true"></i>@Model.Personnel</span>
+                    <span><i class="fas fa-calendar mr-1" aria-hidden="true"></i>@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</span>
+                </div>
+            </div>
+            <div class="d-flex align-items-center flex-wrap" style="gap:10px">
+                <span class="status @(Model.Status==WorkStatusEnum.PendingApproval?"waiting":Model.Status==WorkStatusEnum.Completed?"done":"")">@statusText</span>
+                @if(Model.CanStart){
+                    <form method="post" asp-controller="WorkOrderV20" asp-action="Start" asp-area="Admin">
+                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" />
+                        <button class="btn btn-primary start" type="submit"><i class="fas fa-play mr-2"></i>İşe Başla</button>
+                    </form>
+                }
+                @if(exec.CanApprove){
+                    <form asp-controller="WorkOrderExecution" asp-action="Approve" asp-area="Admin" method="post">
+                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" />
+                        <button class="btn btn-success" onclick="return confirm('İş emri tamamlandı olarak onaylansın mı?')" type="submit"><i class="fas fa-check-circle mr-1"></i>Onayla</button>
+                    </form>
+                    <button type="button" class="btn btn-outline-danger" data-toggle="modal" data-target="#wo28Return"><i class="fas fa-undo mr-1"></i>Geri Çevir</button>
+                }
+            </div>
+        </div>
+    </div>
+    <details class="wo36-info" id="wo36InfoPanel">
+        <summary aria-label="İş emri bilgilerinin ayrıntılarını aç veya kapat">
+            <span class="d-flex align-items-center" style="gap:11px">
+                <span class="wo36-icon"><i class="fas fa-clipboard-list" aria-hidden="true"></i></span>
+                <span>
+                    <span class="wo36-heading">İş Emri Bilgilerini Görüntüle</span>
+                    <span class="wo36-caption">İşin kaynağı, açıklaması, konumu ve demirbaş bilgileri</span>
+                </span>
+            </span>
+            <i class="fas fa-chevron-down wo36-arrow" aria-hidden="true"></i>
+        </summary>
+        <div class="wo36-details">
+            <div class="wo36-details-grid">
+                @if(Model.WorkRequestId.HasValue){
+                    <div class="wo36-detail"><span class="wo36-label">Talebi Gönderen Birim</span><span class="wo36-value">@(Model.SourceUnitName??"Belirtilmedi")</span></div>
+                    <div class="wo36-detail"><span class="wo36-label">Sorumlu Birim</span><span class="wo36-value">@Model.UnitName</span></div>
+                }else{
+                    <div class="wo36-detail"><span class="wo36-label">Oluşturan Kullanıcı</span><span class="wo36-value">@(Model.CreatorName??"Belirtilmedi")</span></div>
+                    <div class="wo36-detail"><span class="wo36-label">Oluşturan Organizasyon</span><span class="wo36-value">@Model.UnitName</span></div>
+                }
+                <div class="wo36-detail"><span class="wo36-label">İş Türü</span><span class="wo36-value">@Model.WorkTypeName</span></div>
+                <div class="wo36-detail"><span class="wo36-label">İş Alt Türü</span><span class="wo36-value">@Model.SubTypeName</span></div>
+                @if(Model.WorkRequestId.HasValue){
+                    <div class="wo36-detail"><span class="wo36-label">Talep Sahibi</span><span class="wo36-value">@(Model.SourceRequesterName??"Belirtilmedi")</span></div>
+                    <div class="wo36-detail"><span class="wo36-label">Kaynak İş Talebi</span><span class="wo36-value"><a asp-area="Admin" asp-controller="WorkRequestMonitor" asp-action="Details" asp-route-id="@Model.WorkRequestId">@(Model.WorkRequestNumber??"Talebi Görüntüle") <i class="fas fa-external-link-alt ml-1" aria-hidden="true"></i></a></span></div>
+                }
+                @if(!string.IsNullOrWhiteSpace(Model.SourceLocationName)){
+                    <div class="wo36-detail"><span class="wo36-label">İşin Konumu</span><span class="wo36-value">@Model.SourceLocationName</span></div>
+                }
+                @if(!string.IsNullOrWhiteSpace(Model.SourceAssetName)){
+                    <div class="wo36-detail"><span class="wo36-label">Talepteki / İlk Demirbaş</span><span class="wo36-value">@Model.SourceAssetName @if(!string.IsNullOrWhiteSpace(Model.SourceAssetBarcode)){<span> · Barkod: @Model.SourceAssetBarcode</span>}</span></div>
+                }
+            </div>
+            <div class="wo36-description">
+                <i class="fas fa-comment-alt text-primary mt-1" aria-hidden="true"></i>
+                <strong>Talep / İş Emri Açıklaması</strong>
+                <span>@(Model.WorkRequestId.HasValue?Model.SourceDescription??Model.Description:Model.Description)</span>
+            </div>
+        </div>
+    </details>
+    @if(TempData["Error"] is string err){<div class="alert alert-danger">@err</div>}
+    @if(TempData["Success"] is string success){<div class="alert alert-success">@success</div>}
+    <div class="row">
+        <div class="col-lg-8 mb-3">
+            @if(started || Model.Status==WorkStatusEnum.PendingApproval || Model.Status==WorkStatusEnum.Completed){
+                <div class="panel"><div class="panel-title"><i class="fas fa-clipboard-check mr-2"></i>İş Emri Gerçekleştirme</div>
+                <div class="panel-body">
+                    @if(exec.IsReturned){<div class="alert alert-warning"><strong>Şef tarafından iade edildi.</strong> Çalışmaya devam etme yetkisi aktif atanmış ustabaşı personeline aittir.</div>}
+                    @if(Model.Status==WorkStatusEnum.PendingApproval){<div class="alert alert-warning">İş emri şef onayında. Çalışma adımları salt okunur.</div>}
+                    @if(Model.Status==WorkStatusEnum.Completed){<div class="alert alert-success">İş emri tamamlandı. Çalışma kayıtları salt okunur.</div>}
+                    <div class="steps">
+                        @for(int i=1;i<=7;i++){
+                            <a class="step @(step==i?"active":"")" asp-area="Admin" asp-controller="WorkOrderV20" asp-action="Details" asp-route-id="@Model.Id" asp-route-step="@i">
+                                <span class="dot">@i</span><span>@stageNames[i-1]</span>
+                            </a>
+                        }
+                    </div>
+                    @if(step==1){
+                        <div class="wo34-doc-intro">
+                            <div class="wo34-doc-intro-icon"><i class="fas fa-file-upload" aria-hidden="true"></i></div>
+                            <div><h5>1. İş Emri Belgeleri</h5><div class="text-muted">Yapılan çalışmaya ait fotoğraf, rapor veya diğer belgeleri yükleyin.</div></div>
+                        </div>
+                        <div class="wo34-help"><i class="fas fa-info-circle mr-2 text-primary" aria-hidden="true"></i><strong>Bilgilendirme:</strong> PDF, JPG, JPEG ve PNG desteklenir. Bir defada en fazla 5 dosya, dosya başına 10 MB; iş emri başına toplam en fazla 10 gerçekleştirme belgesi eklenebilir.</div>
+                        @if(exec.CanEdit){
+                            <form id="wo32UploadForm" asp-area="Admin" asp-controller="WorkOrderExecution" asp-action="UploadMany" method="post" enctype="multipart/form-data">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="nextStep" id="wo34UploadNextStep" value="1" />
+                                <input id="uploadFile" type="file" name="files" accept=".pdf,.jpg,.jpeg,.png" multiple class="sr-only" aria-label="İş emri belgesi seç" />
+                                <div id="wo34DropZone" class="wo34-drop" tabindex="0" role="button" aria-label="Belge yüklemek için dosya seçin veya buraya sürükleyin">
+                                    <i class="fas fa-cloud-upload-alt" aria-hidden="true"></i>
+                                    <strong>Fotoğraf veya PDF yükleyin</strong>
+                                    <span>Dosyaları buraya sürükleyip bırakın ya da seçmek için tıklayın.</span>
+                                    <button id="wo34Browse" type="button" class="wo34-trigger"><i class="fas fa-folder-open mr-1" aria-hidden="true"></i>Dosya Seç</button>
+                                    <span class="small">Dosya başına en fazla 10 MB · Bir seferde en fazla 5 dosya</span>
+                                </div>
+                                <div id="wo34SelectedFiles" class="wo34-preview-list" aria-live="polite"></div>
+                                <div class="wo34-upload-controls"><button id="wo32FileAdd" class="wo34-action-primary" type="submit" disabled><i class="fas fa-plus-circle mr-1" aria-hidden="true"></i>Belgeleri Ekle</button></div>
+                            </form>
+                        }
+                        <div class="wo34-doc-section"><h6><i class="fas fa-paperclip mr-2 text-primary" aria-hidden="true"></i>Yüklenen Belgeler (@(exec.Files.Count + (oldFiles?.Count() ?? 0)))</h6></div>
+                        @if(exec.Files.Count == 0 && (oldFiles == null || !oldFiles.Any())){
+                            <div class="wo34-doc-empty"><i class="far fa-file-alt mr-2" aria-hidden="true"></i>Henüz belge yüklenmedi.</div>
+                        }
+                        @foreach(var file in exec.Files){
+                            <div class="wo34-doc-file"><i class="@(file.FileName.EndsWith(".pdf",StringComparison.OrdinalIgnoreCase)?"fas fa-file-pdf":"fas fa-file-image")" aria-hidden="true"></i>
+                                <div class="wo34-file-body"><strong>@file.FileName</strong><small>@((file.Size/1024.0).ToString("0")) KB · Kaydedildi</small></div>
+                                <a class="btn btn-outline-primary btn-sm" asp-area="Admin" asp-controller="WorkOrderExecution" asp-action="Download" asp-route-id="@Model.Id" asp-route-fileId="@file.Id" target="_blank" rel="noopener" title="Belgeyi yeni sekmede önizle" aria-label="@file.FileName dosyasını önizle"><i class="fas fa-eye" aria-hidden="true"></i></a>
+                                @if(file.CanDelete){
+                                    <form method="post" asp-area="Admin" asp-controller="WorkOrderExecution" asp-action="DeleteFile" class="m-0" onsubmit="return confirm('Bu belge kaldırılsın mı?')">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@Model.Id" />
+                                        <input type="hidden" name="fileId" value="@file.Id" />
+                                        <button class="btn btn-outline-danger btn-sm" type="submit" title="Yanlış eklenen belgeyi kaldır" aria-label="@file.FileName belgesini kaldır"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>
+                                    </form>
+                                }
+                            </div>
+                        }
+                        @if(oldFiles != null){
+                            foreach(var file in oldFiles){
+                                <div class="wo34-doc-file"><i class="fas fa-file-alt" aria-hidden="true"></i>
+                                    <div class="wo34-file-body"><strong>@file.OriginalName</strong><small>Önceden eklenen belge</small></div>
+                                    <a class="btn btn-outline-primary btn-sm" asp-area="Admin" asp-controller="WorkOrderV20" asp-action="Attachment" asp-route-id="@Model.Id" asp-route-name="@file.StoredName" target="_blank" rel="noopener" title="Belgeyi yeni sekmede görüntüle"><i class="fas fa-eye" aria-hidden="true"></i></a>
+                                </div>
+                            }
+                        }
+                    }else if(step==2){
+                        <h5 class="font-weight-bold">2. Personel ve Çalışma Saatleri</h5>
+                        <p class="text-muted">Görevli personeli seçip çalıştığı saati kaydedin. Kayıtlar kişi bazında ayrı tutulur.</p>
+                        @if(exec.CanEdit){
+                            <form id="woStep2Form" method="post" asp-controller="WorkOrderExecution" asp-action="LaborBatch">
+                                @Html.AntiForgeryToken()<input type="hidden" name="WorkOrderId" value="@Model.Id" />
+                                <input type="hidden" name="nextStep" value="2" />
+                                <div class="table-responsive"><table class="table table-bordered table-sm wo28-labor-table">
+                                    <thead><tr><th>Seç</th><th>Görevli Personel</th><th>Çalışma Süresi (saat)</th></tr></thead><tbody>
+                                    @for(var i=0;i<exec.AssignedMembers.Count;i++){
+                                        <tr><td><input type="checkbox" name="Rows[@i].Selected" value="true" class="wo28-labor-select" aria-label="@exec.AssignedMembers[i].Name personelini seç" /></td>
+                                        <td><input type="hidden" name="Rows[@i].TeamMemberId" value="@exec.AssignedMembers[i].Id" />@exec.AssignedMembers[i].Name</td>
+                                        <td><input type="number" name="Rows[@i].Hours" class="form-control wo28-labor-hours" min="0.25" max="24" step="0.25" placeholder="Örn. 2,5" disabled /></td></tr>
+                                    }
+                                    </tbody></table></div>
+                                <button class="btn wo31-add-btn mt-2" type="submit"><i class="fas fa-plus-circle mr-1"></i>Personel ve Saati Ekle</button>
+                            </form>
+                        }
+                        <div class="table-responsive mt-3"><table class="table table-sm"><thead><tr><th>Personel</th><th>Süre</th><th>Tarih</th><th>İşlem</th></tr></thead><tbody>
+                            @foreach(var labor in exec.Labor){
+                                <tr>
+                                    <td>@labor.Person</td>
+                                    <td>@((labor.Minutes/60m).ToString("0.##",System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))) saat</td>
+                                    <td>@labor.Date.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td>
+                                        @if(labor.CanManage){
+                                            <div class="d-flex align-items-center flex-wrap" style="gap:7px">
+                                                <form method="post" asp-controller="WorkOrderExecution" asp-action="UpdateLabor" class="d-flex align-items-center m-0" style="gap:5px">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@Model.Id" />
+                                                    <input type="hidden" name="laborId" value="@labor.Id" />
+                                                    <input type="number" class="form-control form-control-sm" name="hours" aria-label="@labor.Person çalışma saatini güncelle" min="0.25" max="24" step="0.25" style="width:100px" value="@((labor.Minutes/60m).ToString("0.##",System.Globalization.CultureInfo.InvariantCulture))" required />
+                                                    <button type="submit" class="btn btn-outline-primary btn-sm">Güncelle</button>
+                                                </form>
+                                                <form method="post" asp-controller="WorkOrderExecution" asp-action="DeleteLabor" class="m-0" onsubmit="return confirm('Bu çalışma saati kaydı kaldırılsın mı?')">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@Model.Id" />
+                                                    <input type="hidden" name="laborId" value="@labor.Id" />
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm">Sil</button>
+                                                </form>
+                                            </div>
+                                        }else{<span class="text-muted small">Salt okunur</span>}
+                                    </td>
+                                </tr>
+                            }
+                        </tbody></table></div>
+                    }else if(step==3){
+                        <h5 class="font-weight-bold">3. Malzeme Rezervasyonu</h5>
+                        <div class="alert alert-info">Malzeme iş emrine ayrılır; <strong>stoktan düşmez.</strong> Başka iş emirleri ayrılan miktarı kullanamaz. Kesin stok çıkışı <strong>şef onayında</strong> yapılır.</div>
+                        @if(exec.CanEdit){
+                            <form method="post" asp-controller="WorkOrderExecution" asp-action="ReserveMaterial">
+                                @Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" />
+                                <div class="form-row"><div class="form-group col-md-4"><label>Görevli Olduğum Ambar</label>
+                                    <select id="wo28Warehouse" name="warehouseId" class="form-control" required>
+                                        <option value="">Ambar seçiniz</option>@foreach(var wh in exec.Warehouses){<option value="@wh.Id">@wh.Name</option>}</select></div>
+                                    <div class="form-group col-md-5"><label>Stokta Bulunan Malzeme</label><select name="materialId" id="wo28Material" class="form-control" required><option value="">Önce ambar seçiniz</option></select></div>
+                                    <div class="form-group col-md-3"><label>Miktar</label><input name="quantity" type="number" min="0.0001" step="0.0001" class="form-control" required /></div></div>
+                                <button class="btn wo31-add-btn" type="submit"><i class="fas fa-plus-circle mr-1"></i>Malzemeyi Ekle / Ayır</button>
+                            </form>
+                        }
+                        <h6 class="font-weight-bold mt-4">Ayrılan Malzemeler</h6>
+                        @if(!exec.ReservedMaterials.Any()){<p class="text-muted">Bu iş emrine henüz malzeme ayrılmadı.</p>}
+                        @foreach(var material in exec.ReservedMaterials){
+                            <div class="wo31-reserved">
+                                <strong>@material.Material</strong> <span class="text-muted">· @material.Warehouse</span>
+                                <div class="small text-primary mb-2">Ayrılan miktar: @material.Quantity · Onayda stoktan düşülecek</div>
+                                @if(material.CanChange){
+                                  <div class="d-flex flex-wrap align-items-center" style="gap:9px">
+                                    <form method="post" asp-controller="WorkOrderExecution" asp-action="UpdateReservation" class="d-flex align-items-center" style="gap:8px">
+                                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" />
+                                        <input type="hidden" name="reservationId" value="@material.Id" />
+                                        <input type="number" name="quantity" value="@material.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)" min="0.0001" step="0.0001" class="form-control" style="max-width:140px" required />
+                                        <button class="btn btn-outline-primary" type="submit">Düzenle</button>
+                                    </form>
+                                    <form method="post" asp-controller="WorkOrderExecution" asp-action="DeleteReservation" onsubmit="return confirm('Malzeme rezervasyonu kaldırılsın mı?')">
+                                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="reservationId" value="@material.Id" />
+                                        <button class="btn btn-outline-danger" type="submit">Sil</button>
+                                    </form>
+                                  </div>
+                                }
+                            </div>
+                        }
+                        @if(exec.Materials.Any()){
+                            <h6 class="font-weight-bold mt-4">Kesinleşmiş Stok Hareketleri</h6>
+                            <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Malzeme</th><th>Ambar</th><th>Miktar</th><th>Hareket Referansı</th></tr></thead><tbody>
+                                @foreach(var m in exec.Materials){<tr><td>@m.Material</td><td>@m.Warehouse</td><td>@m.Quantity</td><td>@m.Reference</td></tr>}
+                            </tbody></table></div>
+                        }
+                    }else if(step==4){
+                        <h5 class="font-weight-bold">4. İşlem Yapılan Demirbaşlar</h5>
+                        <p class="text-muted">İş Talebi Oluştur'daki demirbaş seçicisi kullanılır. Yalnızca <strong>aktif demirbaşlar</strong> görüntülenir. Listeye birden fazla demirbaş ekleyebilirsiniz.</p>
+                        @if(exec.DefaultAssetId.HasValue){
+                            <div class="wo37-source-asset" role="note">
+                                <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap:10px">
+                                    <div><small class="d-block mb-1">İş talebinde / iş emri oluşturulurken seçilen demirbaş</small>
+                                    <strong><i class="fas fa-desktop mr-2" aria-hidden="true"></i>@(exec.Assets.FirstOrDefault(x=>x.Id==exec.DefaultAssetId)?.Name??Model.SourceAssetName??Model.AssetName??"Demirbaş")</strong></div>
+                                    <span class="wo37-source-chip"><i class="fas fa-check-circle mr-1"></i>Kaynakta Seçili</span>
+                                </div>
+                                <div class="small mt-2">Kaynak talepteki kayıt değiştirilmez. İşlem yaptığınız demirbaşı aşağıdaki listeden ayrıca seçebilir, değiştirebilir veya ekleyebilirsiniz.</div>
+                            </div>
+                        }
+                        @if(exec.CanEdit){
+                            <form method="post" asp-controller="WorkOrderExecution" asp-action="Asset" id="wo31AssetForm">
+                                @Html.AntiForgeryToken()<input type="hidden" name="WorkOrderId" value="@Model.Id" />
+                                <input type="hidden" name="AssetId" id="wo31AssetId" value="" />
+                                <input type="hidden" name="nextStep" value="4" />
+                                <label>Demirbaş / Barkod (isteğe bağlı)</label>
+                                <div class="input-group">
+                                    <input id="wo31AssetSearch" readonly class="form-control" aria-label="Demirbaş listesini aç" placeholder="Demirbaş seçmek için listeyi açınız" style="cursor:pointer;background:#fff" />
+                                    <div class="input-group-append"><button class="btn btn-primary" id="wo31OpenAsset" type="button"><i class="fas fa-list mr-1"></i>Demirbaş Listesi</button></div>
+                                </div>
+                                <div id="wo32AssetSelected" class="work-row small d-none" aria-live="polite"></div>
+                                <div class="wo31-picker-panel" id="wo31AssetPicker" aria-label="Aktif Demirbaş Listesi">
+                                    <div class="d-flex justify-content-between mb-2"><strong><i class="fas fa-boxes mr-1"></i> Demirbaş Listesi</strong><button class="btn btn-outline-secondary btn-sm" id="wo31CloseAsset" type="button">Kapat</button></div>
+                                    <iframe id="wo31AssetFrame" title="Aktif demirbaş listesinden seçim" loading="lazy" src="@Url.Action("Index","Assets",new{area="Admin",picker=true,Status="Active",PageSize=20})"></iframe>
+                                </div>
+                                <button class="btn wo31-add-btn mt-3" type="submit"><i class="fas fa-plus-circle mr-1"></i>Seçilen Demirbaşı Ekle</button>
+                            </form>
+                        }
+                        <h6 class="font-weight-bold mt-4">İş Emrine Bağlı Demirbaşlar</h6>
+                        @foreach(var a in exec.AssetWorks){
+                            <div class="work-row d-flex justify-content-between align-items-center" style="gap:12px">
+                                <span><i class="fas fa-desktop text-primary mr-2"></i><strong>@a.Asset</strong></span>
+                                @if(exec.CanEdit){
+                                    <form asp-controller="WorkOrderExecution" asp-action="RemoveAsset" method="post" class="m-0" onsubmit="return confirm('Bu demirbaş işlem listesinden çıkarılsın mı?')">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@Model.Id" />
+                                        <input type="hidden" name="assetId" value="@a.AssetId" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Çıkar</button>
+                                    </form>
+                                }
+                            </div>
+                        }
+                        @if(!exec.AssetWorks.Any() && !exec.DefaultAssetId.HasValue){<p class="text-muted">Henüz demirbaş seçilmedi.</p>}
+                    }else if(step==5){
+                        <h5 class="font-weight-bold">5. Yapılan İşin Açıklaması</h5>
+                        <p class="text-muted">Yapılan çalışmayı burada açıklayın. <strong>Sonraki</strong> ile açıklamanız kaydedilir.</p>
+                        @if(exec.CanEdit){
+                            <form method="post" asp-controller="WorkOrderExecution" asp-action="Explanation">
+                                @Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="nextStep" value="6" />
+                                <textarea name="explanation" rows="5" class="form-control" minlength="10" maxlength="2000" required placeholder="Yapılan işlemleri en az 10 karakterle açıklayınız...">@exec.Explanation</textarea>
+                            </form>
+                        }else{<div class="work-row" style="white-space:pre-wrap">@exec.Explanation</div>}
+                    }else if(step==6){
+                        <h5 class="font-weight-bold">6. Arıza Sebebi ve Sonuç</h5>
+                        <p class="text-muted">İş emrinin alt türüne tanımlı arıza sebepleri ve seçilen sebebe bağlı sonuçlar gösterilir.</p>
+                        @if(exec.Reasons.Count==0){<div class="alert alert-warning">Seçili iş alt türü için aktif arıza sebebi bulunamadı. İş Emri Parametreleri → Arıza Sebepleri ekranında iş alt türü eşleşmesini ve sebebin aktifliğini kontrol edin.</div>}
+                        @if(exec.CanEdit){<form method="post" asp-controller="WorkOrderExecution" asp-action="Diagnosis">
+                            @Html.AntiForgeryToken()<input type="hidden" name="WorkOrderId" value="@Model.Id" />
+                            <div class="form-row"><div class="form-group col-md-6"><label>Arıza Sebebi</label>
+                                <select class="form-control" name="ReasonId" id="wo28Reason" required><option value="">Seçiniz</option>
+                                    @foreach(var r in exec.Reasons){<option value="@r.Id" selected="@(exec.SelectedReasonId==r.Id)">@r.Name</option>}</select></div>
+                                <div class="form-group col-md-6"><label>Arıza Sonucu</label>
+                                <select class="form-control" name="ResultId" id="wo28Result" required><option value="">Önce sebep seçiniz</option></select></div></div>
+                            <input type="hidden" name="nextStep" value="7" />
+                        </form>}
+                        @if(!string.IsNullOrWhiteSpace(exec.ReasonName)){<div class="work-row"><strong>@exec.ReasonName → @exec.ResultName</strong></div>}
+                    }else{
+                        <h5 class="font-weight-bold">7. Kontrol ve Onaya Gönder</h5>
+                        <div class="work-row">Çalışma kaydı: <strong>@exec.Labor.Count</strong> · Malzeme kullanımı: <strong>@exec.Materials.Count</strong> · Demirbaş: <strong>@exec.AssetWorks.Count</strong> · Belgeler: <strong>@exec.Files.Count</strong></div>
+                        <div class="work-row"><strong>Rezerve Malzeme:</strong> @exec.ReservedMaterials.Count kayıt — şef onayında stoktan düşülecek</div>
+                        <div class="work-row"><strong>Arıza:</strong> @(exec.ReasonName??"Henüz seçilmedi") / @(exec.ResultName??"Henüz seçilmedi")</div>
+                        @if(exec.CanEdit){
+                            <form method="post" asp-controller="WorkOrderExecution" asp-action="Submit" onsubmit="return confirm('İş emri şef onayına gönderilsin mi?')">
+                                @Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" />
+                                <button class="btn btn-primary wo28-submit-approval" type="submit"><i class="fas fa-paper-plane mr-2"></i>Şef Onayına Gönder</button>
+                            </form>
+                        }
+                    }
+                    <div class="action-bar">
+                        <a class="btn btn-outline-primary" asp-action="Details" asp-route-id="@Model.Id" asp-route-step="@(Math.Max(1,step-1))"><i class="fas fa-arrow-left mr-1"></i>Önceki</a>
+                        @if(step<7){
+                            <button id="wo28Next" type="button" class="btn btn-primary" data-next="@(step+1)" data-current="@step" data-order="@Model.Id" data-edit="@(exec.CanEdit?"true":"false")">Sonraki <i class="fas fa-arrow-right ml-1"></i></button>
+                        }
+                    </div>
+                </div></div>
+            }else if(Model.Status==WorkStatusEnum.New){
+                <div class="work-banner"><i class="fas fa-info-circle text-primary mr-2"></i>İş emri gerçekleştirilmeye hazır. Yetkili atanmış personel <strong>İşe Başla</strong> butonuna tıkladığında çalışma adımları burada açılacak.</div>
+            }
+        </div>
+        <div class="col-lg-4 mb-3">
+            <div class="wo34-sidebar-sticky">
+                <div class="panel wo34-sidebar-panel" aria-labelledby="wo34OrderSummaryTitle">
+                    <div class="panel-title" id="wo34OrderSummaryTitle"><i class="fas fa-clipboard-check" aria-hidden="true"></i>İş Emri Özeti</div>
+                    <div class="panel-body">
+                        <p class="text-muted small mb-3">Çalışma adımlarında kaydedilen bilgiler bu alanda güncel olarak gösterilir.</p>
+                        <div class="wo35-progress" role="group" aria-label="Kayıt ilerlemesi">
+                            <div class="wo35-progress-head"><span>Kaydedilen Bölümler (@completedStageCount/7)</span><strong>%@completionPercent</strong></div>
+                            <div class="wo35-progress-track" role="progressbar" aria-label="Kayıt ilerlemesi" aria-valuenow="@completionPercent" aria-valuemin="0" aria-valuemax="100">
+                                <div class="wo35-progress-fill" style="width:@(completionPercent)%"></div>
+                            </div>
+                        </div>
+                        <div class="wo35-stage">
+                            <div class="wo35-stage-header"><span class="wo35-stage-title"><i class="fas fa-paperclip mr-1 text-primary"></i>1. Belgeler</span><span class="wo35-stage-status @(attachmentCount>0?"is-complete":"")">@(attachmentCount>0?"Kaydedildi":"İsteğe bağlı")</span></div>
+                            <div class="wo35-stage-value">@attachmentCount belge</div>
+                            @if(attachmentCount>0){<div class="wo35-stage-sub">@(string.Join(", ", exec.Files.Select(x=>x.FileName).Concat(oldFiles?.Select(x=>x.OriginalName) ?? Enumerable.Empty<string>()).Take(3)))@(attachmentCount>3?" …":"")</div>}
+                        </div>
+                        <div class="wo35-stage">
+                            <div class="wo35-stage-header"><span class="wo35-stage-title"><i class="fas fa-users mr-1 text-primary"></i>2. Personel ve Saat</span><span class="wo35-stage-status @(exec.Labor.Count>0?"is-complete":"")">@(exec.Labor.Count>0?"Kaydedildi":"Bekliyor")</span></div>
+                            <div class="wo35-stage-value">@(exec.Labor.Select(x=>x.TeamMemberId).Distinct().Count()) personel · @((laborMinutes/60m).ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))) saat</div>
+                        </div>
+                        <div class="wo35-stage">
+                            <div class="wo35-stage-header"><span class="wo35-stage-title"><i class="fas fa-boxes mr-1 text-primary"></i>3. Malzemeler</span><span class="wo35-stage-status @(materialCount>0?"is-complete":"")">@(materialCount>0?"Kaydedildi":"İsteğe bağlı")</span></div>
+                            <div class="wo35-stage-value">@exec.ReservedMaterials.Count rezerve · @exec.Materials.Count stoktan düşülmüş</div>
+                            @if(materialCount>0){<div class="wo35-stage-sub">@(string.Join(", ", exec.ReservedMaterials.Select(x=>x.Material + " (" + x.Quantity + ")").Concat(exec.Materials.Select(x=>x.Material + " (" + x.Quantity + ")")).Take(3)))</div>}
+                        </div>
+                        <div class="wo35-stage">
+                            <div class="wo35-stage-header"><span class="wo35-stage-title"><i class="fas fa-desktop mr-1 text-primary"></i>4. Demirbaşlar</span><span class="wo35-stage-status @(assetCount>0?"is-complete":"")">@(assetCount>0?"Kaydedildi":"İsteğe bağlı")</span></div>
+                            <div class="wo35-stage-value">@assetCount işlem yapılan demirbaş</div>
+                            @if(exec.DefaultAssetId.HasValue){
+                                <div class="wo35-stage-sub wo37-source-text"><i class="fas fa-check-circle mr-1"></i>Kaynakta seçili: @(exec.Assets.FirstOrDefault(x=>x.Id==exec.DefaultAssetId)?.Name??Model.SourceAssetName??Model.AssetName??"Demirbaş")</div>
+                            }
+                            @if(assetCount>0){<div class="wo35-stage-sub">@(string.Join(", ", exec.AssetWorks.Select(x=>x.Asset).Distinct().Take(3)))</div>}
+                            @if(Model.AssetName != null && assetCount==0){<div class="wo35-stage-sub">İlk seçilen: @Model.AssetName (henüz çalışma kaydı yok)</div>}
+                        </div>
+                        <div class="wo35-stage">
+                            <div class="wo35-stage-header"><span class="wo35-stage-title"><i class="fas fa-align-left mr-1 text-primary"></i>5. Açıklama</span><span class="wo35-stage-status @(hasWorkDescription?"is-complete":"")">@(hasWorkDescription?"Kaydedildi":"Bekliyor")</span></div>
+                            <div class="wo35-stage-value">@(hasWorkDescription?exec.Explanation:"Henüz çalışma açıklaması girilmedi")</div>
+                        </div>
+                        <div class="wo35-stage">
+                            <div class="wo35-stage-header"><span class="wo35-stage-title"><i class="fas fa-tools mr-1 text-primary"></i>6. Arıza ve Sonuç</span><span class="wo35-stage-status @(hasDiagnosis?"is-complete":"")">@(hasDiagnosis?"Kaydedildi":"Bekliyor")</span></div>
+                            <div class="wo35-stage-value">@(exec.ReasonName??"Sebep seçilmedi")</div>
+                            <div class="wo35-stage-sub">Sonuç: @(exec.ResultName??"Seçilmedi")</div>
+                        </div>
+                        <div class="wo35-stage">
+                            <div class="wo35-stage-header"><span class="wo35-stage-title"><i class="fas fa-paper-plane mr-1 text-primary"></i>7. Onay</span><span class="wo35-stage-status @(approvalSent?"is-complete":"")">@(approvalSent?"Gönderildi":"Bekliyor")</span></div>
+                            <div class="wo35-stage-value">@statusText</div>
+                        </div>
+                        <p class="wo35-summary-note">Bu ilerleme göstergesi kaydedilmiş bilgilerin kapsamını gösterir. İsteğe bağlı adımlar boş bırakılabilir; şef onayı ve iş emri durumu ayrı takip edilir.</p>
+                    </div>
+                </div>
+                <div class="panel wo34-sidebar-panel wo34-timeline-panel" aria-labelledby="wo34TimelineTitle">
+                    <div class="panel-title" id="wo34TimelineTitle"><i class="fas fa-history" aria-hidden="true"></i>Süreç Hareketleri</div>
+                    <div class="panel-body">
+                        @foreach(var e in lifecycleEvents){
+                            <div class="line"><strong>@e.Title</strong><small>@e.Date.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small><p>@e.Description</p></div>
+                        }
+                        @if(!lifecycleEvents.Any()){<p class="text-muted">Henüz süreç hareketi bulunmuyor.</p>}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <a asp-action="Index" asp-controller="WorkOrderV20" class="btn btn-outline-primary"><i class="fas fa-arrow-left mr-1"></i>İş Emri İzleme</a>
+</div>
+@if(exec.CanApprove){
+    <div class="modal fade" id="wo28Return" tabindex="-1" role="dialog"><div class="modal-dialog" role="document"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">İş Emrini Geri Çevir</h5><button class="close" data-dismiss="modal" type="button"><span>&times;</span></button></div>
+        <form method="post" asp-controller="WorkOrderExecution" asp-action="Return"><div class="modal-body">
+            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" />
+            <label>Gerekçe (zorunlu)</label><textarea class="form-control" name="reason" minlength="5" maxlength="1000" required rows="4"></textarea>
+        </div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Vazgeç</button><button class="btn btn-danger" type="submit">Geri Çevir</button></div></form>
+    </div></div></div>
+}
+<script>
+(() => {
+ const uploadInput=document.getElementById('uploadFile');
+ const uploadForm=document.getElementById('wo32UploadForm');
+ const dropZone=document.getElementById('wo34DropZone');
+ const browse=document.getElementById('wo34Browse');
+ const selectedList=document.getElementById('wo34SelectedFiles');
+ const addBtn=document.getElementById('wo32FileAdd');
+ const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const allowed=/\.(pdf|jpe?g|png)$/i;
+ function validateUpload(files){
+   if(files.length===0)return 'Lütfen en az bir belge seçin.';
+   if(files.length>5)return 'Bir seferde en fazla 5 dosya seçilebilir.';
+   if(files.some(f=>!allowed.test(f.name)||f.size<=0||f.size>10*1024*1024))return 'Yalnızca PDF/JPG/PNG dosyaları ve dosya başına en fazla 10 MB yüklenebilir.';
+   return '';
+ }
+ function renderSelected(){
+   if(!uploadInput || !selectedList)return;
+   const files=Array.from(uploadInput.files||[]);
+   selectedList.replaceChildren();
+   for(const f of files){
+     const row=document.createElement('div');row.className='wo34-doc-file';
+     const icon=document.createElement('i');icon.className=/\.pdf$/i.test(f.name)?'fas fa-file-pdf':'fas fa-file-image';
+     const body=document.createElement('div');body.className='wo34-file-body';
+     const title=document.createElement('strong');title.textContent=f.name;
+     const small=document.createElement('small');small.textContent=(f.size/1024).toFixed(0)+' KB · Kaydedilmedi';
+     body.append(title,small);row.append(icon,body);selectedList.append(row);
+   }
+   if(addBtn)addBtn.disabled=files.length===0||!!validateUpload(files);
+ }
+ browse?.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();uploadInput?.click();});
+ dropZone?.addEventListener('click',e=>{if(!e.target.closest('button'))uploadInput?.click();});
+ dropZone?.addEventListener('keydown',e=>{if(e.target!==dropZone)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();uploadInput?.click();}});
+ for(const name of ['dragover','dragenter'])dropZone?.addEventListener(name,e=>{e.preventDefault();dropZone.classList.add('dragover');});
+ for(const name of ['dragleave','drop'])dropZone?.addEventListener(name,e=>{e.preventDefault();dropZone.classList.remove('dragover');});
+ dropZone?.addEventListener('drop',e=>{
+   if(!uploadInput)return;
+   const added=Array.from(e.dataTransfer?.files||[]);
+   const transfer=new DataTransfer();
+   Array.from(uploadInput.files||[]).forEach(f=>transfer.items.add(f));
+   added.forEach(f=>transfer.items.add(f));
+   const message=validateUpload(Array.from(transfer.files));
+   if(message){alert(message);return;}
+   uploadInput.files=transfer.files;renderSelected();
+ });
+ uploadInput?.addEventListener('change',renderSelected);
+ uploadForm?.addEventListener('submit',e=>{
+   const message=validateUpload(Array.from(uploadInput?.files||[]));
+   if(message){e.preventDefault();alert(message);return;}
+   if(addBtn){addBtn.disabled=true;addBtn.textContent='Belgeler yükleniyor...';}
+ });
+ const next=document.getElementById('wo28Next');
+ document.querySelectorAll('.wo28-labor-select').forEach(check=>check.addEventListener('change',()=>{
+   const hours=check.closest('tr').querySelector('.wo28-labor-hours');
+   hours.disabled=!check.checked;hours.required=check.checked;
+   if(!check.checked) hours.value='';
+ }));
+ if(next)next.addEventListener('click',()=>{
+   const current=Number(next.dataset.current);
+   const go=()=>{window.location.href='@Url.Action("Details","WorkOrderV20",new{area="Admin",id=Model.Id})'+'?step='+next.dataset.next;};
+   if(next.dataset.edit!=='true'){go();return;}
+   const form=next.closest('.panel-body').querySelector('form');
+   // Belgeler/malzeme/demirbaş isteğe bağlıdır; boşsa veri yazmadan ilerle.
+   if(!form){go();return;}
+   if(current===1){
+     if(form.querySelector('input[type=file]')?.files?.length){
+       const message=validateUpload(Array.from(uploadInput.files));
+       if(message){alert(message);return;}
+       const nextStep=document.getElementById('wo34UploadNextStep');
+       if(nextStep)nextStep.value='2';
+       if(!form.reportValidity())return;
+       next.disabled=true;
+       form.requestSubmit();
+       return;
+     }
+     go();return;
+   }
+   // Bu adımlarda eklemeler kendi Ekle düğmesiyle yapılır.
+   // Sonraki, aynı satırı ikinci kez kaydetmeden gezinir.
+   if(current===2 || current===3 || current===4){go();return;}
+   if(!form.reportValidity())return;
+   next.disabled=true;
+   form.requestSubmit();
+ });
+ const picker=document.getElementById('wo31AssetPicker');
+ const assetFrame=document.getElementById('wo31AssetFrame');
+ const assetSearch=document.getElementById('wo31AssetSearch');
+ const assetId=document.getElementById('wo31AssetId');
+ function openPicker(){
+   if(!picker)return;
+   picker.classList.remove('d-none');
+   if(assetFrame && !assetFrame.src)assetFrame.src=assetFrame.dataset.src;
+ }
+ document.getElementById('wo31OpenAsset')?.addEventListener('click',openPicker);
+ assetSearch?.addEventListener('click',openPicker);
+ document.getElementById('wo31CloseAsset')?.addEventListener('click',()=>picker?.classList.add('d-none'));
+ const knownAssets=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(exec.Assets.Select(x=>new{x.Id,x.Name})));
+ window.addEventListener('message',async event=>{
+   if(event.origin!==window.location.origin || event.source!==assetFrame?.contentWindow)return;
+   if(event.data?.source!=='maintenance-asset-picker-v12')return;
+   const id=Number(event.data.assetId);
+   if(!Number.isSafeInteger(id)||id<=0)return;
+   const summary=document.getElementById('wo32AssetSelected');
+   const endpoint='@Url.Action("AssetSelectionInfo","WorkOrderExecution",new{area="Admin"})';
+   try {
+     // Assets/Index yalnızca assetId gönderir. Diğer alanlar doğrudan DB'den okunur.
+     const response=await fetch(endpoint+'?id=@Model.Id&assetId='+encodeURIComponent(id),
+       {credentials:'same-origin',headers:{'Accept':'application/json'}});
+     if(!response.ok)throw new Error('Seçilen demirbaşın ayrıntıları alınamadı.');
+     const asset=await response.json();
+     assetId.value=String(asset.id);
+     const display=[asset.name,'Barkod: '+(asset.barcode||'Tanımsız')].join(' | ');
+     assetSearch.value=display;
+     if(summary){
+       summary.classList.remove('d-none');
+       summary.textContent=[
+         'Seçilen: '+display,
+         'Sorumlu organizasyon: '+(asset.responsibleUnit||'Belirtilmemiş'),
+         'Kullanılan organizasyon: '+(asset.usingUnit||'Atanmamış'),
+         'Zimmetli kullanıcı: '+(asset.assignedUser||'Aktif zimmet yok')
+       ].join(' · ');
+     }
+     picker.classList.add('d-none');
+   }catch(error){
+     assetId.value='';
+     assetSearch.value='';
+     if(summary){summary.classList.remove('d-none');summary.textContent=error.message;}
+   }
+ });
+ document.getElementById('wo31AssetForm')?.addEventListener('submit',e=>{
+   if(!assetId.value){e.preventDefault();openPicker();alert('Lütfen demirbaş seçiniz.');}
+ });
+ const warehouse=document.getElementById('wo28Warehouse');
+ const material=document.getElementById('wo28Material');
+ if(warehouse && material){
+   warehouse.addEventListener('change',async()=>{
+     material.replaceChildren(new Option('Malzemeler yükleniyor...',''));
+     if(!warehouse.value){material.replaceChildren(new Option('Önce ambar seçiniz',''));return;}
+     try{
+       const url='@Url.Action("WarehouseMaterials","WorkOrderExecution",new{area="Admin"})'
+          +'?id=@Model.Id&warehouseId='+encodeURIComponent(warehouse.value);
+       const response=await fetch(url,{credentials:'same-origin'});
+       if(!response.ok)throw new Error('Malzeme listesi alınamadı');
+       const options=await response.json();material.replaceChildren(new Option('Malzeme seçiniz',''));
+       options.forEach(m=>material.add(new Option(m.text+' · Kullanılabilir: '+m.available,m.id)));
+     }catch{material.replaceChildren(new Option('Stok listesi yüklenemedi',''));}
+   });
+ }
+ const reason=document.getElementById('wo28Reason');const result=document.getElementById('wo28Result');
+ if(reason && result){
+   const options=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(exec.Results.Select(x=>new {x.Id,x.Name,x.ParentId})));
+   const refreshResults=()=>{
+     const selectedValue=result.value || String(@(exec.SelectedResultId ?? 0));
+     result.replaceChildren(new Option('Sonuç seçiniz',''));
+     options.filter(x=>String(x.ParentId)===reason.value).forEach(x=>result.add(new Option(x.Name,x.Id)));
+     if([...result.options].some(x=>x.value===selectedValue))result.value=selectedValue;
+   };
+   reason.addEventListener('change',()=>{result.value='';refreshResults();});
+   if(reason.value)refreshResults();
+ }
+})();
+</script>

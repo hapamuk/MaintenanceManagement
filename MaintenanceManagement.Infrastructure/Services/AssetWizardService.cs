@@ -484,9 +484,19 @@ namespace MaintenanceManagement.Infrastructure.Services
                 Assignments = asset.AssetUsers.OrderByDescending(x => x.StartDate).Select(x => new AssetAssignmentRow {
                     User = (x.User?.FirstName ?? "") + " " + (x.User?.LastName ?? ""), Start=x.StartDate, End=x.EndDate
                 }).ToList(),
-                WorkOrders = asset.WorkOrders.OrderByDescending(x=>x.CreatedAt).Select(x=>new AssetHistoryRow {
-                    Date=x.CreatedAt, Type="İş Emri", Reference=x.WorkOrderNumber, Description=x.Title
-                }).ToList(),
+                WorkOrders = (await (
+                    from link in _db.WorkOrderAssetWorks.AsNoTracking()
+                    join wo in _db.WorkOrders.AsNoTracking() on link.WorkOrderId equals wo.Id
+                    where link.AssetId == assetId
+                    select new AssetHistoryRow {
+                        Date = link.WorkedAt, Type = "İş Emri", Reference = wo.WorkOrderNumber,
+                        Description = link.Description ?? wo.Title
+                    }).ToListAsync(ct))
+                    .Concat(asset.WorkOrders.Select(x=>new AssetHistoryRow {
+                        Date=x.CreatedAt, Type="İş Emri", Reference=x.WorkOrderNumber, Description=x.Title
+                    }))
+                    .GroupBy(x=>x.Reference).Select(x=>x.OrderByDescending(a=>a.Date).First())
+                    .OrderByDescending(x=>x.Date).ToList(),
                 History = await BuildOtherHistoryAsync(asset, ct)
             };
         }

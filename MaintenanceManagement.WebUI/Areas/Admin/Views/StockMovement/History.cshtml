@@ -1,16 +1,158 @@
-@{ Layout="~/Views/Shared/_AdminLayout.cshtml"; }
-@section Styles {<link rel="stylesheet" href="~/css/stock-management.css" asp-append-version="true" />}
-
 @model MaintenanceManagement.Application.DTOs.WarehouseOperations.WarehousePageVm
-@{ ViewData["Title"]="Hareket Geçmişi"; }
-<div class="container-fluid sm-page">
-<div class="sm-heading"><div class="sm-heading-icon"><i class="fas fa-history"></i></div><div><h1>Hareket Geçmişi</h1><p>Giriş, çıkış ve transferlerin tam hareket kayıtları.</p></div></div>
-
-@if(TempData["SuccessMessage"]!=null){<div class="alert alert-success">@TempData["SuccessMessage"]</div>}
-<partial name="_Menu" />
-<div class="sm-card p-3 mb-3"><form method="get" class="form-row align-items-end">
-<div class="col-md-4 mb-2"><label>Ambar</label><select name="warehouseId" class="form-control"><option value="">Tüm yetkili ambarlar</option>
-@foreach(var w in Model.Warehouses.OrderBy(x => x.Text)) { <option value="@w.Id" selected="@(Model.WarehouseId==w.Id)">@w.Text</option> }</select></div>
-<div class="col-md-5 mb-2"><label>Malzeme / Referans</label><input class="form-control" name="search" value="@Model.Search" placeholder="Arama..." /></div>
-<div class="col-md-3 mb-2"><button class="btn btn-primary">Filtrele</button><a asp-action="History" class="btn btn-outline-secondary ml-1">Temizle</a></div>
-</form></div><div class="sm-card"><div class="sm-card-title">Hareket Kayıtları</div><partial name="_Movements" model="Model.Movements" /></div></div>
+@using System.Globalization
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Hareket Geçmişi";
+    ViewData["WarehouseHeroTitle"] = "Hareket Geçmişi";
+    ViewData["WarehouseHeroMessage"] = "Kesinleşmiş stok girişlerini, transferleri ve iş emri tüketimlerini inceleyin.";
+    ViewData["WarehouseHeroIcon"] = "fas fa-history";
+    var filter = Model.HistoryFilter;
+    string dateFrom = filter.DateFrom?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
+    string dateTo = filter.DateTo?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
+    string PageUrl(int p) => Url.Action("History", "StockMovement", new {
+        area="Admin", warehouseId=filter.WarehouseId, dateFrom=filter.DateFrom?.ToString("yyyy-MM-dd"),
+        dateTo=filter.DateTo?.ToString("yyyy-MM-dd"), operation=filter.Operation,
+        target=filter.Target, material=filter.Material, quantity=filter.Quantity,
+        reference=filter.Reference, personnel=filter.Personnel, description=filter.Description,
+        sort=filter.Sort, desc=filter.Desc, page=p, pageSize=Model.HistoryPageSize }) ?? "#";
+    string SortUrl(string key) => Url.Action("History", "StockMovement", new {
+        area="Admin", warehouseId=filter.WarehouseId, dateFrom=filter.DateFrom?.ToString("yyyy-MM-dd"),
+        dateTo=filter.DateTo?.ToString("yyyy-MM-dd"), operation=filter.Operation,
+        target=filter.Target, material=filter.Material, quantity=filter.Quantity,
+        reference=filter.Reference, personnel=filter.Personnel, description=filter.Description,
+        sort=key, desc=filter.Sort==key ? !filter.Desc : false, page=1, pageSize=Model.HistoryPageSize }) ?? "#";
+}
+@section Styles { <link rel="stylesheet" href="~/css/stock-management.css" asp-append-version="true" /> 
+    <link rel="stylesheet" href="~/css/warehouse-v45.css" asp-append-version="true" />
+}
+<div class="container-fluid sm-page sm45-page sm-v38">
+    <partial name="~/Areas/Admin/Views/StockMovement/_WarehouseMainHeading.cshtml" />
+    <partial name="_Menu" />
+    @if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+    <section class="sm-card sm-history-card" aria-label="Hareket kayıtları">
+        <div class="sm-history-title">
+            <div><h2><i class="fas fa-layer-group text-primary mr-2"></i>Hareket Kayıtları</h2>
+            <small>Yalnızca görevlisi olduğunuz ambarların kesinleşmiş kayıtları</small></div>
+            <div class="sm-history-toolbar"><span class="sm-history-total">@Model.HistoryTotalCount kayıt</span>
+                @if (filter.WarehouseId is > 0)
+                {
+                    <a href="@PageUrl(Model.HistoryPage)" class="btn btn-outline-primary btn-sm"><i class="fas fa-sync-alt mr-1"></i>Yenile</a>
+                    <a asp-action="History" asp-route-warehouseId="@filter.WarehouseId" class="btn btn-outline-secondary btn-sm">Filtreleri Temizle</a>
+                }
+            </div>
+        </div>
+        <form id="historyFilters" method="get" asp-area="Admin" asp-controller="StockMovement" asp-action="History">
+            <input type="hidden" name="Page" value="1" />
+            <input type="hidden" name="Sort" value="@filter.Sort" />
+            <input type="hidden" name="Desc" value="@filter.Desc.ToString().ToLowerInvariant()" />
+            <input type="hidden" name="PageSize" value="@Model.HistoryPageSize" />
+            <div class="sm-warehouse-picker">
+                <label for="smHistoryWarehouse"><i class="fas fa-warehouse mr-2"></i>Hareketleri Görüntülenecek Ambar</label>
+                <select id="smHistoryWarehouse" name="WarehouseId" class="form-control" aria-label="Görevli olduğunuz ambarı seçiniz">
+                    <option value="">— Ambar seçiniz —</option>
+                    @foreach(var w in Model.Warehouses)
+                    {
+                        <option value="@w.Id" selected="@(w.Id == filter.WarehouseId)">@w.Text</option>
+                    }
+                </select>
+                <small>Yalnızca görevli olduğunuz ambarlar gösterilir. Seçim yapılmadan kayıtlar yüklenmez.</small>
+            </div>
+            @if (filter.WarehouseId is > 0)
+            {
+            <div class="table-responsive sm-history-scroll">
+                <table class="table sm-history-table">
+                    <thead>
+                        <tr class="sm-history-head">
+                            <th><a href="@SortUrl("date")">Tarih / Saat <i class="fas fa-sort"></i></a></th>
+                            <th>İşlem</th>
+                            <th><a href="@SortUrl("warehouse")">Kaynak Ambar <i class="fas fa-sort"></i></a></th>
+                            <th>Hedef Ambar</th>
+                            <th><a href="@SortUrl("material")">Malzeme <i class="fas fa-sort"></i></a></th>
+                            <th><a href="@SortUrl("quantity")">Miktar <i class="fas fa-sort"></i></a></th>
+                            <th><a href="@SortUrl("reference")">Referans <i class="fas fa-sort"></i></a></th>
+                            <th>Personel</th><th>Açıklama</th>
+                        </tr>
+                        <tr class="sm-filter-row">
+                            <th><div class="sm-date-pair"><input aria-label="Başlangıç tarihi" title="Başlangıç" type="date" name="DateFrom" value="@dateFrom" /><input aria-label="Bitiş tarihi" title="Bitiş" type="date" name="DateTo" value="@dateTo" /></div></th>
+                            <th><select name="Operation" aria-label="İşlem türü">
+                                <option value="">Tüm işlemler</option>
+                                <option value="stockin" selected="@(filter.Operation=="stockin")">Stok Girişi</option>
+                                <option value="transferin" selected="@(filter.Operation=="transferin")">Transfer Giriş</option>
+                                <option value="transferout" selected="@(filter.Operation=="transferout")">Transfer Çıkış</option>
+                                <option value="workorder" selected="@(filter.Operation=="workorder")">İş Emri Kullanımı</option>
+                            </select></th>
+                            <th><span class="sm-warehouse-selected">Seçili ambar</span></th>
+                            <th><input name="Target" value="@filter.Target" placeholder="Hedef ambar ara" aria-label="Hedef ambar" /></th>
+                            <th><input name="Material" value="@filter.Material" placeholder="Malzeme ara" aria-label="Malzeme" /></th>
+                            <th><input name="Quantity" type="number" step="0.0001" min="0" value="@(filter.Quantity?.ToString(CultureInfo.InvariantCulture))" placeholder="Miktar" aria-label="Miktar" /></th>
+                            <th><input name="Reference" value="@filter.Reference" placeholder="Referans ara" aria-label="Referans" /></th>
+                            <th><input name="Personnel" value="@filter.Personnel" placeholder="Personel ara" aria-label="Personel" /></th>
+                            <th><input name="Description" value="@filter.Description" placeholder="Açıklama ara" aria-label="Açıklama" /></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var x in Model.Movements)
+                        {
+                            var transfer = x.Reference.StartsWith("TRF-");
+                            var workOrder = x.Reference.StartsWith("ISE-");
+                            string operation = transfer ? "Transfer " + x.Direction : workOrder ? "İş Emri Kullanımı" : "Stok " + x.Direction;
+                            string className = workOrder ? "wo" : transfer ? x.Direction == "Giriş" ? "transfer-in" : "transfer-out" : "stock-in";
+                            // Transfer girişinde seçili ambar hedeftir; çıkışında kaynaktır.
+                            string source = transfer ? (x.Direction == "Giriş" ? x.SourceWarehouse : x.Warehouse)
+                                : x.Direction == "Giriş" ? "—" : x.Warehouse;
+                            string targetWarehouse = transfer ? (x.Direction == "Giriş" ? x.Warehouse : x.TargetWarehouse)
+                                : x.Direction == "Giriş" ? x.Warehouse : "—";
+                            <tr>
+                                <td class="sm-date">@x.Date.ToLocalTime().ToString("dd.MM.yyyy")<br/><small>@x.Date.ToLocalTime().ToString("HH:mm")</small></td>
+                                <td><span class="sm-operation @className">@operation</span></td>
+                                <td>@source</td><td>@targetWarehouse</td><td>@x.Material</td>
+                                <td class="@(x.Direction=="Giriş" ? "sm-positive" : "sm-negative") font-weight-bold">@(x.Direction=="Giriş" ? "+" : "−")@x.Quantity.ToString("0.####") @x.Unit</td>
+                                <td><code>@x.Reference</code></td><td>@x.Personnel</td><td class="sm-desc">@x.Description</td>
+                            </tr>
+                        }
+                        @if (Model.Movements.Count == 0) { <tr><td colspan="9" class="text-center text-muted py-5">Bu filtrelerle eşleşen hareket bulunamadı.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+            }
+            else
+            {
+                <div class="sm-await-warehouse"><i class="fas fa-warehouse"></i><strong>Hareketleri görmek için ambar seçiniz</strong><span>Görevli olduğunuz ambarı seçtiğinizde kayıtlar listelenir.</span></div>
+            }
+        </form>
+        @if (filter.WarehouseId is > 0)
+        {
+        <div class="sm-pagination">
+            <span>@Model.HistoryTotalCount kayıttan @((Model.HistoryPage-1)*Model.HistoryPageSize + (Model.HistoryTotalCount>0?1:0))–@Math.Min(Model.HistoryTotalCount,Model.HistoryPage*Model.HistoryPageSize) gösteriliyor</span>
+            <div class="d-flex align-items-center">
+                <span class="mr-3">Sayfa @Model.HistoryPage / @Model.HistoryPageCount</span>
+                @if(Model.HistoryPage>1) { <a href="@PageUrl(Model.HistoryPage-1)" class="btn btn-outline-primary btn-sm mr-2">Önceki</a> }
+                @if(Model.HistoryPage<Model.HistoryPageCount) { <a href="@PageUrl(Model.HistoryPage+1)" class="btn btn-primary btn-sm">Sonraki</a> }
+            </div>
+        </div>
+        }
+    </section>
+</div>
+@section Scripts {
+<script>
+(function () {
+    const form = document.getElementById('historyFilters');
+    if (!form) return;
+    const warehouse = document.getElementById('smHistoryWarehouse');
+    if (warehouse) warehouse.addEventListener('change', function () {
+        // Yeni ambar seçildiğinde eski sütun filtreleri uygulanmaz.
+        window.location.href = this.value
+            ? form.action + '?warehouseId=' + encodeURIComponent(this.value)
+            : form.action;
+    });
+    let timeout;
+    form.querySelectorAll('.sm-filter-row input, .sm-filter-row select').forEach(function (field) {
+        const submit = function () { if (warehouse && warehouse.value) form.requestSubmit(); };
+        field.addEventListener('change', submit);
+        if (field.tagName === 'INPUT' && field.type !== 'date') {
+            field.addEventListener('input', function () { clearTimeout(timeout); timeout = setTimeout(submit, 750); });
+        }
+    });
+})();
+</script>
+}

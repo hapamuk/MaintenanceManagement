@@ -1,9 +1,11 @@
-<div class="sm-nav mb-4">
-  <a asp-area="Admin" asp-controller="StockMovement" asp-action="Index"><i class="fas fa-th-large"></i> Ambar Hareketleri</a>
-  <a asp-area="Admin" asp-controller="StockMovement" asp-action="CreateIn"><i class="fas fa-box-open text-success"></i> Stok Girişi</a>
-  <a asp-area="Admin" asp-controller="StockMovement" asp-action="CreateOut"><i class="fas fa-dolly text-danger"></i> Stok Çıkışı</a>
-  <a asp-area="Admin" asp-controller="WarehouseTransfer" asp-action="Create"><i class="fas fa-exchange-alt text-primary"></i> Ambar Transferi</a>
-  <a asp-area="Admin" asp-controller="StockMovement" asp-action="History"><i class="fas fa-history"></i> Hareket Geçmişi</a>
-  <a asp-area="Admin" asp-controller="StockMovement" asp-action="WorkOrderUsages"><i class="fas fa-clipboard-list"></i> İş Emri Kullanımları</a>
-  <a asp-area="Admin" asp-controller="WarehouseStock" asp-action="Index"><i class="fas fa-chart-bar"></i> Stok Raporları</a>
-</div>
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+}
+<nav class="sm-nav sm-modern-tabs" aria-label="Ambar işlemleri">
+    <a class="@(controller=="StockMovement" && action=="CreateIn" ? "active" : "")" asp-area="Admin" asp-controller="StockMovement" asp-action="CreateIn"><i class="fas fa-box-open" aria-hidden="true"></i> Stok Girişi</a>
+    <a class="@(controller=="WarehouseTransfer" ? "active" : "")" asp-area="Admin" asp-controller="WarehouseTransfer" asp-action="Create"><i class="fas fa-exchange-alt" aria-hidden="true"></i> Ambar Transferi</a>
+    <a class="@(controller=="StockMovement" && (action=="History"||action=="Index") ? "active" : "")" asp-area="Admin" asp-controller="StockMovement" asp-action="History"><i class="fas fa-history" aria-hidden="true"></i> Hareket Geçmişi</a>
+    <a class="@(controller=="StockMovement" && action=="WorkOrderUsages" ? "active" : "")" asp-area="Admin" asp-controller="StockMovement" asp-action="WorkOrderUsages"><i class="fas fa-clipboard-list" aria-hidden="true"></i> İş Emri Kullanımları</a>
+    <a class="sm-nav-available @(controller=="StockMovement" && action=="AvailableStock" ? "active" : "")" asp-area="Admin" asp-controller="StockMovement" asp-action="AvailableStock"><i class="fas fa-layer-group" aria-hidden="true"></i> Mevcut Stok</a>
+</nav>

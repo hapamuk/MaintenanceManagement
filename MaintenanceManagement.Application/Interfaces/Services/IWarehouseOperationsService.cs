@@ -18,8 +18,14 @@ namespace MaintenanceManagement.Application.Interfaces.Services
         Task<IReadOnlyList<OptionRow>> GetMaterialsForWarehouseAsync(int warehouseId,int userId,bool onlyStocked=false,CancellationToken ct=default);
         Task<IReadOnlyList<OptionRow>> GetTransferTargetsAsync(int sourceWarehouseId,int materialId,int userId,CancellationToken ct=default);
         Task<IReadOnlyList<OptionRow>> GetMaterialsAsync(CancellationToken ct=default);
+        Task<MovementHistoryResult> GetMovementHistoryAsync(int userId, MovementHistoryFilter filter, CancellationToken ct=default);
         Task<IReadOnlyList<MovementRow>> GetMovementsAsync(int userId,int? warehouseId,string? search,CancellationToken ct=default);
+        Task<StockAvailabilityResult> GetStockAvailabilityAsync(
+            int userId, int warehouseId, string? search, int page=1, int pageSize=20, CancellationToken ct=default);
         Task<IReadOnlyList<StockRow>> GetStocksAsync(int userId,int? warehouseId,CancellationToken ct=default);
         Task<IReadOnlyList<WorkOrderUseRow>> GetWorkOrderUsesAsync(int userId,string? search,CancellationToken ct=default);
+        // Seçili ve görevli olunan ambara göre iş emri rezervasyon/tüketim kayıtları.
+        Task<IReadOnlyList<WorkOrderUseRow>> GetWorkOrderUsesForWarehouseAsync(
+            int userId, int warehouseId, string? search, CancellationToken ct=default);
     }
 }

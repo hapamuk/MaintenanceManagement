@@ -4,6 +4,9 @@
 @{
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
     ViewData["Title"] = "Ambarlar Arası Transfer";
+    ViewData["WarehouseHeroTitle"] = "Ambarlar Arası Transfer";
+    ViewData["WarehouseHeroMessage"] = "Kaynak ve hedef ambarı seçin; uygun malzemeleri sepete ekleyip tek işlemde aktarın.";
+    ViewData["WarehouseHeroIcon"] = "fas fa-exchange-alt";
     var sources = Model.Warehouses.OrderBy(x => x.Text).ToList();
     var targets = (ViewBag.TargetWarehouses as IReadOnlyList<OptionRow> ?? new List<OptionRow>())
         .OrderBy(x => x.Text).ToList();
@@ -13,24 +16,23 @@
 @section Styles {
     <link rel="stylesheet" href="~/css/stock-management.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/warehouse-transfer-cart.css" asp-append-version="true" />
+
+    <link rel="stylesheet" href="~/css/warehouse-v45.css" asp-append-version="true" />
 }
-<div class="container-fluid sm-page transfer-page">
-    <div class="sm-heading">
-        <div class="sm-heading-icon"><i class="fas fa-exchange-alt"></i></div>
-        <div><h1>Ambarlar Arası Transfer</h1>
-        <p>Hedef ambarı seçin, uygun malzemeleri sepete ekleyin ve tek işlemde aktarın.</p></div>
-    </div>
+<div class="container-fluid sm-page sm45-page transfer-page">
+    <partial name="~/Areas/Admin/Views/StockMovement/_WarehouseMainHeading.cshtml" />
     <partial name="~/Areas/Admin/Views/StockMovement/_Menu.cshtml" />
+    <div class="sm45-section-heading"><i class="fas fa-exchange-alt" aria-hidden="true"></i><div><h2>Ambarlar Arası Transfer</h2><p>Önce güzergâhı belirleyin, ardından malzeme ve sepet açılır.</p></div></div>
     <form asp-area="Admin" asp-controller="WarehouseTransfer" asp-action="Create"
           method="post" id="transferCartForm" novalidate>
         @Html.AntiForgeryToken()
         <div asp-validation-summary="All" class="text-danger mb-3"></div>
-        <div class="sm-card p-4 mb-3">
+        <div class="sm-card p-4 mb-3 transfer-route-card">
             <div class="d-flex align-items-center justify-content-between flex-wrap mb-3">
                 <h5 class="font-weight-bold mb-1"><i class="fas fa-map-marked-alt text-primary mr-2"></i>Transfer Güzergâhı</h5>
-                <span class="transfer-step">1 / 2 — Ambarları seçin</span>
+                <span class="transfer-step" id="transferStepPill">1 / 3 — Güzergâh seçimi</span>
             </div>
-            <div class="row align-items-end">
+            <div class="row align-items-end transfer-route-row">
                 <div class="col-lg-5 form-group mb-lg-0">
                     <label for="transferSource" class="font-weight-bold">Kaynak ambar (görevli olduğunuz)</label>
                     <select id="transferSource" name="SourceWarehouseId" class="form-control" required>
@@ -40,7 +42,7 @@
                     </select>
                     <small class="text-muted">Varsayılan kaynak otomatik seçilir; birden fazla yetkiniz varsa değiştirebilirsiniz.</small>
                 </div>
-                <div class="col-lg-2 text-center transfer-arrow"><i class="fas fa-long-arrow-alt-right fa-2x text-primary"></i></div>
+                <div class="col-lg-2 text-center transfer-arrow"><span class="transfer-route-flow"><i class="fas fa-arrow-right"></i></span></div>
                 <div class="col-lg-5 form-group mb-lg-0">
                     <label for="transferTarget" class="font-weight-bold">Hedef ambar</label>
                     <select id="transferTarget" name="TargetWarehouseId" class="form-control" required
@@ -54,9 +56,13 @@
                 </div>
             </div>
         </div>
-        <div class="row">
+        <div id="transferBeforeSelection" class="transfer-before-selection" role="status">
+            <div class="transfer-before-icon"><i class="fas fa-route"></i></div>
+            <div><strong>Önce transfer güzergâhını belirleyin</strong><p>Kaynak ve hedef ambarı seçince uygun malzemeler ile transfer sepeti açılır.</p></div>
+        </div>
+        <div id="transferWorkspace" class="row transfer-workspace" hidden aria-label="Transfer malzemeleri ve sepet"> 
             <div class="col-xl-7 mb-3">
-                <div class="sm-card p-4 transfer-panel">
+                <div class="sm-card p-4 transfer-panel transfer-catalog-panel">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <div>
                             <h5 class="font-weight-bold mb-1">Uygun Malzemeler</h5>
@@ -84,6 +90,7 @@
                         <div class="transfer-empty"><i class="fas fa-shopping-basket"></i><p>Henüz malzeme eklenmedi.</p></div>
                     </div>
                     <div id="transferHiddenItems"></div>
+                    <div id="transferTotals" class="transfer-totals" aria-live="polite"><span>Toplam kalem</span><strong id="transferTotalLines">0</strong><span>Toplam miktar</span><strong id="transferTotalQuantity">0</strong></div>
                     <div class="form-group mt-3">
                         <label for="transferDescription" class="font-weight-bold">Transfer açıklaması</label>
                         <textarea id="transferDescription" name="Description" class="form-control" rows="2" maxlength="300"
@@ -98,6 +105,18 @@
             </div>
         </div>
     </form>
+    <div id="transferConfirmDialog" class="transfer-confirm-overlay" hidden>
+       <div class="transfer-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="transferConfirmTitle" aria-describedby="transferConfirmDescription">
+          <div class="transfer-confirm-icon"><i class="fas fa-clipboard-check"></i></div>
+          <h3 id="transferConfirmTitle">Transferi onaylıyor musunuz?</h3>
+          <p id="transferConfirmDescription">Güzergâh ve malzemeleri kontrol edin. Onaylandığında giriş ve çıkış aynı veritabanı işleminde gerçekleşir.</p>
+          <div id="transferConfirmSummary" class="transfer-confirm-summary"></div>
+          <div class="transfer-confirm-actions">
+            <button type="button" class="btn btn-outline-secondary" id="transferCancelConfirm">Geri Dön</button>
+            <button type="button" class="btn btn-primary" id="transferApproveConfirm"><i class="fas fa-check mr-2"></i> Transferi Onayla</button>
+          </div>
+       </div>
+    </div>
 </div>
 @section Scripts {
     <script src="~/js/warehouse-transfer-cart.js" asp-append-version="true"></script>
