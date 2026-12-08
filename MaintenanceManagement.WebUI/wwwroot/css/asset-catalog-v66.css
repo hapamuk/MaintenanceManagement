@@ -1,0 +1,93 @@
+/* V66: Only the embedded picker (Work Request & Work Order asset selection).
+   Full Assets/Index monitoring remains on the original V65 layout. */
+.ac66-picker {
+    color: #102f61 !important;
+    background: transparent !important;
+    padding: 0 !important;
+}
+.ac66-picker .ac63-surface {
+    border: 1px solid #b5d0f4 !important;
+    border-radius: 12px !important;
+    background: #ffffff !important;
+    box-shadow: 0 5px 15px rgba(16,65,141,.08) !important;
+}
+.ac66-picker .ac63-topbar {
+    background: linear-gradient(95deg,#f9fcff,#e7f2ff) !important;
+    padding: 11px 12px !important;
+    border-bottom: 1px solid #b9d3f3 !important;
+}
+.ac66-picker .ac63-count strong { color:#092c66 !important; font-weight:850 !important; font-size:16px !important; }
+.ac66-picker .ac63-count small { color:#3b547b !important; font-size:11px !important; }
+.ac66-picker .ac63-count-icon { color:#165ad6 !important; background:#e0edff !important; }
+.ac66-picker .ac63-table {
+    table-layout: fixed !important;
+    min-width: 1020px !important;
+    width: 100% !important;
+    font-size: 12px !important;
+    color:#102e5d !important;
+}
+.ac66-picker .ac63-table .ac63-header th {
+    background:#d2e5ff !important;
+    color:#0b2c64 !important;
+    font-size:11.6px !important;
+    font-weight:800 !important;
+    padding:12px 6px !important;
+    border-bottom:1px solid #a8c6ed !important;
+}
+.ac66-picker .ac63-table .ac63-filters th {
+    background:#e5f1ff !important;
+    border-bottom:2px solid #b2cdf0 !important;
+    padding:8px 5px !important;
+}
+.ac66-picker .ac63-table .ac63-filters .form-control {
+    min-width:0 !important; width:100% !important;
+    height:33px !important; min-height:33px !important;
+    font-size:11.2px !important; font-weight:650 !important;
+    color:#12335f !important; background:#fff !important;
+    border:1px solid #a8c4e8 !important;
+    border-radius:7px !important; padding:5px 7px !important;
+}
+.ac66-picker .ac63-table .ac63-filters .form-control::placeholder { color:#597296 !important; opacity:1 !important; }
+.ac66-picker .ac63-table .ac63-filters .form-control:focus { border-color:#2867d7 !important;box-shadow:0 0 0 2px rgba(20,96,211,.15) !important; }
+.ac66-picker .ac63-table .ac63-data td {
+    font-size:12px !important; font-weight:600 !important;
+    padding:10px 6px !important; line-height:1.35 !important;
+    color:#102f60 !important; border-top:1px solid #d7e6f8 !important;
+    min-width:0 !important; overflow-wrap:break-word;
+}
+.ac66-picker .ac63-data:nth-child(odd) { background:#fff !important; }
+.ac66-picker .ac63-data:nth-child(even) { background:#ecf5ff !important; }
+.ac66-picker .ac63-data:hover { background:#dbeaff !important; }
+.ac66-picker .ac63-asset-name,.ac66-picker .ac63-data td strong { color:#082a5e !important;font-size:12px !important;font-weight:800 !important; }
+.ac66-picker .ac63-data td small { color:#466486 !important; font-size:11px !important; }
+.ac66-picker .ac63-code { font-size:11px !important; font-weight:850 !important;padding:4px 5px !important;color:#0c4fc0 !important;background:#e9f2ff !important;white-space:normal !important; overflow-wrap:anywhere; }
+.ac66-picker .ac63-barcode { font-weight:800 !important; color:#103b7b !important; background:#f1f6ff !important; }
+.ac66-picker .ac66-custodian-name { display:inline-flex;align-items:baseline; gap:5px;font-weight:800;color:#113c79; }
+.ac66-picker .ac66-custodian-name i { color:#2a70d8; }
+.ac66-picker .ac66-not-assigned { color:#61748f; font-style:italic; font-weight:600; }
+.ac66-picker .js-choose-asset { background:linear-gradient(180deg,#3976f3,#1756d1) !important; border:1px solid #1d59d5 !important; color:white !important; border-radius:7px !important; font-size:12px !important; font-weight:800 !important; padding:7px 9px !important; white-space:nowrap; }
+.ac66-picker .js-choose-asset:hover { background:#0f49c3 !important; }
+.ac66-picker .ac63-footer { background:#edf5ff !important; color:#23496f !important; }
+.ac66-picker .ac65-feedback { color:#255aa6 !important; font-weight:700; }
+/* 8 focused columns; compact CODE and fixed barcode/custodian visibility. */
+.ac66-picker .ac63-table th:nth-child(1),.ac66-picker .ac63-table td:nth-child(1) {width:90px !important;min-width:90px !important}
+.ac66-picker .ac63-table th:nth-child(2),.ac66-picker .ac63-table td:nth-child(2) {width:170px !important;min-width:150px !important}
+.ac66-picker .ac63-table th:nth-child(3),.ac66-picker .ac63-table td:nth-child(3) {width:125px !important;min-width:125px !important}
+.ac66-picker .ac63-table th:nth-child(4),.ac66-picker .ac63-table td:nth-child(4) {width:187px !important;min-width:170px !important}
+.ac66-picker .ac63-table th:nth-child(5),.ac66-picker .ac63-table td:nth-child(5) {width:160px !important;min-width:150px !important}
+.ac66-picker .ac63-table th:nth-child(6),.ac66-picker .ac63-table td:nth-child(6) {width:120px !important;min-width:110px !important}
+.ac66-picker .ac63-table th:nth-child(7),.ac66-picker .ac63-table td:nth-child(7) {width:76px !important;min-width:76px !important}
+.ac66-picker .ac63-table th:nth-child(8),.ac66-picker .ac63-table td:nth-child(8) {width:92px !important;min-width:92px !important}
+@media(max-width:1080px){.ac66-picker .ac63-table{min-width:1020px !important}}
+
+/* V67: Picker only. Show CATEGORY without nested type and emphasize using unit.
+   The normal asset-monitoring table and its separate Category/Type columns are unchanged. */
+.ac66-picker .ac63-table .ac63-data td:nth-child(4) {
+    color: #061d42 !important;
+    font-weight: 800 !important;
+    font-size: 12.6px !important;
+    line-height: 1.45 !important;
+}
+.ac66-picker .ac63-table .ac63-filters th:nth-child(3) select {
+    font-weight: 700 !important;
+}

@@ -1,0 +1,83 @@
+/* V64 - Assets LIST only: richer reference palette, split brand/model, compact code.
+   No global sidebar, no picker and no business-logic changes. */
+.ac64-monitor {
+  background: linear-gradient(148deg,#c8dfff 0%,#b5d3f6 28%,#d8e9ff 67%,#bedafa 100%) !important;
+  border-radius: 18px;
+  padding: 14px 12px 24px !important;
+  color: #102954;
+  min-height: calc(100vh - 150px);
+}
+.ac64-monitor .ac63-page-title {
+  background: linear-gradient(105deg,rgba(211,232,255,.97),rgba(128,186,251,.79) 70%,rgba(168,209,251,.88));
+  border:1px solid rgba(145,186,241,.75);
+  box-shadow: 0 9px 25px rgba(18,75,157,.13);
+  border-radius:14px;
+  padding:14px 16px;
+  margin:0 0 12px !important;
+}
+.ac64-monitor .ac-heading h1 {color:#0b2a61!important;font-weight:850!important;letter-spacing:-.35px}
+.ac64-monitor .ac-heading p {color:#425f8a!important}
+.ac64-monitor .ac-heading-icon {background:#dbeaff!important;color:#1558d6!important}
+.ac64-monitor .ac-main-btn {background:linear-gradient(180deg,#2977f3,#0751d1)!important;border-color:#1555d6!important;box-shadow:0 6px 14px rgba(14,83,203,.22)!important}
+.ac64-monitor .ac63-surface {
+  border:1px solid #bad2f1!important;
+  box-shadow:0 12px 32px rgba(12,56,122,.18)!important;
+  background:#fff;
+  border-radius:14px!important;
+}
+.ac64-monitor .ac63-topbar {
+  background:linear-gradient(90deg,#fff,#eef5ff)!important;
+  border-bottom:1px solid #cadcf2!important;
+  padding:13px 15px;
+}
+.ac64-monitor .ac63-count strong {color:#0d2d65;font-size:16px}
+.ac64-monitor .ac63-count small {color:#587098}
+.ac64-monitor .ac63-table {min-width:1400px!important;table-layout:fixed!important;color:#162e59!important;font-size:11px!important}
+.ac64-monitor .ac63-table thead .ac63-header th {
+  background:#d5e5fb!important;color:#092c66!important;
+  font-size:10.5px!important;padding:11px 6px!important;
+  border-bottom:1px solid #aecbef!important;
+}
+.ac64-monitor .ac63-table thead .ac63-filters th {
+  background:#e4efff!important;padding:8px 5px!important;
+  border-bottom:2px solid #b9d0ef!important;
+}
+.ac64-monitor .ac63-filters .form-control {
+  min-width:0!important;height:32px!important;min-height:32px!important;
+  border-color:#adcaed!important;background:#fff!important;
+  color:#163966!important;font-size:10px!important;padding:5px 5px!important;
+}
+.ac64-monitor .ac63-filters .form-control::placeholder {color:#7890b3}
+.ac64-monitor .ac63-data td {
+  padding:11px 6px!important;
+  font-size:10.5px!important;
+  line-height:1.38;
+  border-top:1px solid #dfebfc!important;
+  color:#183767!important;
+  max-width:none!important;
+}
+.ac64-monitor .ac63-data:nth-child(even) {background:#f3f8ff!important}
+.ac64-monitor .ac63-data:hover {background:#e4f0ff!important}
+.ac64-monitor .ac63-data td strong,.ac64-monitor .ac63-asset-name {color:#092b63!important;font-size:10.5px!important}
+.ac64-monitor .ac63-code {font-size:10px!important;padding:4px 5px!important;background:#e0edff!important;color:#0953c5!important;border-color:#b6d0f9!important;border-radius:5px}
+.ac64-monitor .ac63-footer {background:#f2f7ff!important;border-top-color:#ccdef6!important}
+.ac64-monitor .ac63-data .ac-status {font-weight:750}
+.ac64-monitor .ac64-brand {font-weight:750;color:#173e77!important}
+.ac64-monitor .ac64-model {color:#365983!important}
+/* 12 columns; compact CODE, dedicated BRAND and MODEL */
+.ac64-monitor .ac63-table th:nth-child(1),.ac64-monitor .ac63-table td:nth-child(1){width:6%!important;min-width:70px!important}
+.ac64-monitor .ac63-table th:nth-child(2),.ac64-monitor .ac63-table td:nth-child(2){width:12%!important;min-width:134px!important}
+.ac64-monitor .ac63-table th:nth-child(3),.ac64-monitor .ac63-table td:nth-child(3){width:7%!important;min-width:85px!important}
+.ac64-monitor .ac63-table th:nth-child(4),.ac64-monitor .ac63-table td:nth-child(4){width:8%!important;min-width:94px!important}
+.ac64-monitor .ac63-table th:nth-child(5),.ac64-monitor .ac63-table td:nth-child(5){width:7%!important;min-width:82px!important}
+.ac64-monitor .ac63-table th:nth-child(6),.ac64-monitor .ac63-table td:nth-child(6){width:8%!important;min-width:92px!important}
+.ac64-monitor .ac63-table th:nth-child(7),.ac64-monitor .ac63-table td:nth-child(7){width:15%!important;min-width:178px!important}
+.ac64-monitor .ac63-table th:nth-child(8),.ac64-monitor .ac63-table td:nth-child(8){width:15%!important;min-width:178px!important}
+.ac64-monitor .ac63-table th:nth-child(9),.ac64-monitor .ac63-table td:nth-child(9){width:7%!important;min-width:89px!important}
+.ac64-monitor .ac63-table th:nth-child(10),.ac64-monitor .ac63-table td:nth-child(10){width:5%!important;min-width:75px!important}
+.ac64-monitor .ac63-table th:nth-child(11),.ac64-monitor .ac63-table td:nth-child(11){width:7%!important;min-width:105px!important}
+.ac64-monitor .ac63-table th:nth-child(12),.ac64-monitor .ac63-table td:nth-child(12){width:3%!important;min-width:72px!important}
+.ac64-monitor .ac63-daterange {min-width:0!important}
+.ac64-monitor .ac63-daterange .form-control{font-size:9px!important;padding:3px!important}
+@media (max-width:1100px){.ac64-monitor .ac63-table{min-width:1460px!important}}
+@media print{.ac64-monitor{background:white!important;box-shadow:none!important}.ac64-monitor .ac63-table{min-width:0!important;table-layout:auto!important}}

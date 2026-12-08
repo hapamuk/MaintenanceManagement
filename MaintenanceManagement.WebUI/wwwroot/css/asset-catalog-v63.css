@@ -1,0 +1,65 @@
+/* V63 – Dedicated Assets Index page theme; no changes to global layout */
+.ac63-page{max-width:none!important;width:100%;padding:12px 10px 26px!important;margin:0 auto;color:#142d5a}
+.ac63-page .ac63-page-title{margin:3px 0 14px}
+.ac63-page .ac-heading h1{font-size:25px}
+.ac63-page .ac63-surface{overflow:hidden;border-radius:14px;box-shadow:0 7px 24px rgba(38,67,113,.08);background:#fff;border:1px solid #dce6f8}
+.ac63-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:15px 17px;border-bottom:1px solid #e3ebf8;background:linear-gradient(90deg,#fff 70%,#f7faff)}
+.ac63-count,.ac63-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ac63-count-icon{width:38px;height:38px;border-radius:10px;background:#e9f1ff;color:#2d64dc;font-size:17px;display:flex;align-items:center;justify-content:center}
+.ac63-count strong{display:block;font-size:16px;font-weight:800;color:#163568}
+.ac63-count small{display:block;color:#8796af;font-size:11px}
+.ac63-active-label{border-radius:20px;background:#e8f2ff;color:#205ecc;padding:5px 9px;font-size:11px;font-weight:700}
+.ac63-actions .ac63-action{border:1px solid #cdd9ef;border-radius:8px;background:#fff;color:#314a77;font-weight:700;font-size:12px;padding:8px 12px}
+.ac63-actions .ac63-action i{margin-right:5px;color:#2e65dc}
+.ac63-actions .ac63-action:hover{border-color:#5387e7;background:#f5f9ff}
+.ac63-table-wrap{overflow:auto;width:100%}
+.ac63-table{width:100%;min-width:1360px;table-layout:auto;font-size:11.5px;border-collapse:collapse;color:#20365e}
+.ac63-table thead .ac63-header th{background:#eaf1fd;border-bottom:1px solid #d5e2f5;padding:13px 9px 11px;color:#18365e;font-weight:800;font-size:11px;white-space:nowrap}
+.ac63-table thead .ac63-filters th{background:#f7faff;border-bottom:2px solid #d9e5f8;padding:9px 6px;vertical-align:middle;white-space:normal}
+.ac63-filters .form-control{width:100%;min-width:80px;max-width:100%;height:34px!important;min-height:34px!important;border:1px solid #c8d8f2;border-radius:7px;background:#fff;font-size:10.5px!important;color:#27416d;box-shadow:none;padding:6px 7px}
+.ac63-filters .form-control:focus{border-color:#3879e7;box-shadow:0 0 0 2px rgba(48,113,225,.12)}
+.ac63-filters .form-control::placeholder{color:#899bb5;opacity:1}
+.ac63-filters .ac63-second{margin-top:5px}
+.ac63-daterange{display:flex;gap:3px;flex-direction:column;min-width:122px}
+.ac63-action-col{text-align:right!important;white-space:nowrap}
+.ac63-search{height:34px;width:36px;border-radius:8px;box-shadow:0 3px 7px #d4e1f6}
+.ac63-data td{padding:13px 9px!important;line-height:1.4;vertical-align:middle!important;border-top:1px solid #edf1f9!important;max-width:240px;overflow-wrap:anywhere}
+.ac63-data:nth-child(even){background:#fcfdff}
+.ac63-data:hover{background:#f5f9ff}
+.ac63-data td strong{display:block;font-weight:750;font-size:11.5px;color:#18315e}
+.ac63-data td small{display:block;margin-top:4px;font-size:10.5px;color:#8190ac}
+.ac63-code{display:inline-block;border-radius:7px;color:#1457d1;font-weight:800;font-size:11px;background:#eaf2ff;border:1px solid #ccdcfb;padding:5px 8px;white-space:nowrap}
+.ac63-asset-name{font-size:11.6px;color:#153566!important;font-weight:800;text-decoration:none!important}
+a.ac63-asset-name:hover{color:#2468d9!important;text-decoration:underline!important}
+.ac63-barcode{display:inline-block;border:1px solid #dce5f4;border-radius:6px;background:#f7faff;padding:4px 6px;color:#23385d;font-weight:700;white-space:nowrap}
+.ac63-data .ac-status{font-size:10.8px;padding:6px 9px;gap:5px}
+.ac63-data .ac-status i{font-size:6px}
+.ac63-data .ac-detail-link{font-size:11px;padding:6px 8px;border-radius:6px;white-space:nowrap}
+.ac63-data td:nth-child(1){min-width:107px}
+.ac63-data td:nth-child(2){min-width:125px}
+.ac63-data td:nth-child(3){min-width:91px}
+.ac63-data td:nth-child(4){min-width:90px}
+.ac63-data td:nth-child(5){min-width:125px}
+.ac63-data td:nth-child(6),.ac63-data td:nth-child(7){min-width:170px}
+.ac63-data td:nth-child(8){min-width:91px}
+.ac63-data td:nth-child(9){min-width:87px}
+.ac63-data td:nth-child(10){min-width:110px}
+.ac63-footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 17px;color:#7788a5;font-size:12px;background:#fff;border-top:1px solid #e8eef9}
+.ac63-paging{display:flex;align-items:center;gap:5px}
+.ac63-paging label{margin:0 6px 0 0;font-size:11px;color:#7282a1}
+.ac63-paging .form-control{height:33px!important;min-height:33px!important;width:65px;padding:3px 6px;font-size:11px;margin-right:11px}
+.ac63-paging .btn{height:33px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;padding:4px 9px}
+.ac63-page-current{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:33px;background:#2265df;border-radius:6px;color:#fff;font-weight:800}
+.ac63-export-note{font-size:10px;color:#8a98af;text-align:right;padding:0 17px 8px}
+.ac63-picker{padding:0!important;background:transparent!important}
+.ac63-picker .ac63-topbar{padding:9px 12px}
+.ac63-picker .ac63-count small{font-size:10px}
+.ac63-picker .ac63-table{min-width:790px;font-size:11px}
+.ac63-picker .ac63-data td{padding:9px 7px!important}
+.ac63-picker .ac63-data td:nth-child(4){min-width:140px}
+.ac63-picker .ac63-data td:nth-child(5){min-width:90px}
+.ac63-picker .ac63-data td:nth-child(6){min-width:75px}
+.ac63-picker .ac63-data td:nth-child(7){min-width:75px}
+.ac63-picker .ac63-filters th,.ac63-picker .ac63-header th{padding-left:6px;padding-right:6px}
+@media(max-width:960px){.ac63-page{padding:8px 4px!important}.ac63-topbar{align-items:flex-start}.ac63-table{min-width:1450px}.ac63-picker .ac63-table{min-width:790px}}
+@media print{body{background:white!important}.ac63-page{max-width:none!important;padding:0!important}.ac63-page-title .ac-main-btn,.ac63-actions,.ac63-filters,.ac63-paging,.ac63-export-note,header,nav,.sidebar,.topbar{display:none!important}.ac63-table{min-width:0!important;font-size:9px}.ac63-table-wrap{overflow:visible}.ac63-data td{font-size:9px;padding:6px 3px!important;max-width:none}.ac63-surface{box-shadow:none!important}.ac63-code{padding:2px 3px}}

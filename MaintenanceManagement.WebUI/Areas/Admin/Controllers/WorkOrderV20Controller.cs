@@ -44,19 +44,72 @@ public sealed class WorkOrderV20Controller : Controller {
  }
  [HttpPost][ValidateAntiForgeryToken] public async Task<IActionResult> Create(
      [FromForm]WorkOrderCreateV20Command dto,[FromForm]List<IFormFile>? Files,CancellationToken ct){
+  if (!ApplyMapCoordinates((lat,lng)=>{dto.Latitude=lat;dto.Longitude=lng;})) {
+   const string message="Konum koordinatları geçersiz. Haritadan noktayı yeniden seçiniz.";
+   if(IsWizardAjax)return BadRequest(new {message,step=3});
+   TempData["Error"]=message;return RedirectToAction(nameof(Create));
+  }
+  if (!ModelState.IsValid) {
+   const string message="Lütfen zorunlu alanları kontrol edin.";
+   if(IsWizardAjax)return BadRequest(new {message,step=FindWizardErrorStep()});
+   TempData["Error"]=message;return RedirectToAction(nameof(Create));
+  }
   try {
    var uploads=(Files??new()).Where(x=>x.Length>0||!string.IsNullOrWhiteSpace(x.FileName)).ToList();
    await ValidateFilesAsync(uploads,ct);
    var id=await _service.CreateAsync(Actor,dto,ct);
    try {await SaveOrderAttachmentsAsync(id,uploads,ct);TempData["Success"]="İş emri oluşturuldu.";}
    catch(IOException){TempData["Error"]="İş emri oluşturuldu ancak ek belgeler kaydedilemedi.";}
+   var url=Url.Action(nameof(Details),new{id});
+   if(IsWizardAjax)return Json(new {success=true,redirectUrl=url});
    return RedirectToAction(nameof(Details),new{id});
   }
   catch(UnauthorizedAccessException){return Forbid();}
   catch(Exception ex)when(ex is ValidationException or InvalidOperationException or ArgumentException){
+   if(IsWizardAjax)return BadRequest(new {message=ex.Message,step=FindWizardErrorStep(ex.Message)});
    TempData["Error"]=ex.Message;return RedirectToAction(nameof(Create));
   }
  }
+ private int FindWizardErrorStep(string? message=null) {
+  if(!string.IsNullOrEmpty(message)) {
+    if(message.Contains("koordinat",StringComparison.OrdinalIgnoreCase)||message.Contains("konum",StringComparison.OrdinalIgnoreCase))return 3;
+    if(message.Contains("dosya",StringComparison.OrdinalIgnoreCase)||message.Contains("belge",StringComparison.OrdinalIgnoreCase))return 4;
+    if(message.Contains("takım",StringComparison.OrdinalIgnoreCase)||message.Contains("personel",StringComparison.OrdinalIgnoreCase)||message.Contains("üye",StringComparison.OrdinalIgnoreCase))return 5;
+    if(message.Contains("tür",StringComparison.OrdinalIgnoreCase))return 1;
+    if(message.Contains("demirbaş",StringComparison.OrdinalIgnoreCase))return 2;
+  }
+  foreach(var key in ModelState.Keys.Where(k=>ModelState[k]?.Errors.Count>0)) {
+    if(key.Contains("Latitude",StringComparison.OrdinalIgnoreCase)||key.Contains("Longitude",StringComparison.OrdinalIgnoreCase)||key.Contains("Location",StringComparison.OrdinalIgnoreCase))return 3;
+    if(key.Contains("Team",StringComparison.OrdinalIgnoreCase)||key.Contains("Assigned",StringComparison.OrdinalIgnoreCase))return 5;
+    if(key.Contains("Description",StringComparison.OrdinalIgnoreCase)||key.Contains("Files",StringComparison.OrdinalIgnoreCase))return 4;
+    if(key.Contains("Asset",StringComparison.OrdinalIgnoreCase))return 2;
+    if(key.Contains("Type",StringComparison.OrdinalIgnoreCase))return 1;
+  }
+  return 6;
+ }
+ private static bool TryReadMapCoordinate(IFormCollection form, string key, out decimal? value)
+    {
+        value = null;
+        var raw = form[key].ToString().Trim();
+        if (raw.Length == 0) return true;
+        if (!decimal.TryParse(raw, System.Globalization.NumberStyles.AllowLeadingSign |
+            System.Globalization.NumberStyles.AllowDecimalPoint,
+            System.Globalization.CultureInfo.InvariantCulture, out var coordinate)) return false;
+        value = coordinate;
+        return true;
+    }
+    private bool ApplyMapCoordinates(Action<decimal?, decimal?> assign)
+    {
+        if (!TryReadMapCoordinate(Request.Form, "Latitude", out var latitude) ||
+            !TryReadMapCoordinate(Request.Form, "Longitude", out var longitude)) return false;
+        ModelState.Remove("Latitude");
+        ModelState.Remove("Longitude");
+        assign(latitude, longitude);
+        return latitude.HasValue == longitude.HasValue &&
+               (!latitude.HasValue || (latitude.Value >= -90 && latitude.Value <= 90 &&
+                                        longitude!.Value >= -180 && longitude.Value <= 180));
+    }
+    private bool IsWizardAjax => Request.Headers["X-Requested-With"] == "XMLHttpRequest";
  private static readonly HashSet<string> AllowedExt=new(StringComparer.OrdinalIgnoreCase){".pdf",".jpg",".jpeg",".png"};
  private static string Mime(string extension)=>extension.ToLowerInvariant() switch {
   ".pdf"=>"application/pdf", ".jpg" or ".jpeg"=>"image/jpeg", ".png"=>"image/png",_=>"application/octet-stream"};

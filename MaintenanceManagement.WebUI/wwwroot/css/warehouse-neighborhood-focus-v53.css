@@ -1,0 +1,2 @@
+/* V53: Haritada Bul kaldırıldığı için üç sütunlu konum seçimi. */
+@media (min-width:951px){.wrp-address-tools{grid-template-columns:130px minmax(0,1fr) minmax(0,1fr)}}

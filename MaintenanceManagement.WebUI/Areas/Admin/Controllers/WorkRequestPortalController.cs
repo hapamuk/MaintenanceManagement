@@ -93,15 +93,49 @@ public sealed class WorkRequestPortalController : Controller
     private int CurrentUserId => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) && id>0
         ? id : throw new UnauthorizedAccessException("Giriş yapan kullanıcı kimliği doğrulanamadı.");
 
+
+    // V59: Leaflet koordinatlari JS tarafinda nokta ile gelir. tr-TR model binding
+    // noktayi binlik ayirac sayabileceginden ham degeri invariant olarak oku.
+    private static bool TryReadMapCoordinate(IFormCollection form, string key, out decimal? value)
+    {
+        value = null;
+        var raw = form[key].ToString().Trim();
+        if (raw.Length == 0) return true;
+        if (!decimal.TryParse(raw, System.Globalization.NumberStyles.AllowLeadingSign |
+            System.Globalization.NumberStyles.AllowDecimalPoint,
+            System.Globalization.CultureInfo.InvariantCulture, out var coordinate)) return false;
+        value = coordinate;
+        return true;
+    }
+    private bool ApplyMapCoordinates(Action<decimal?, decimal?> assign)
+    {
+        if (!TryReadMapCoordinate(Request.Form, "Latitude", out var latitude) ||
+            !TryReadMapCoordinate(Request.Form, "Longitude", out var longitude)) return false;
+        ModelState.Remove("Latitude");
+        ModelState.Remove("Longitude");
+        assign(latitude, longitude);
+        return latitude.HasValue == longitude.HasValue &&
+               (!latitude.HasValue || (latitude.Value >= -90 && latitude.Value <= 90 &&
+                                        longitude!.Value >= -180 && longitude.Value <= 180));
+    }
+    private bool IsWizardAjax => Request.Headers["X-Requested-With"] == "XMLHttpRequest";
     [HttpGet]
     public async Task<IActionResult> Create(CancellationToken ct) => View(await _service.GetOptionsAsync(CurrentUserId,ct));
 
     [HttpPost,ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([FromForm] CreatePortalRequest model, [FromForm] List<IFormFile>? Files, CancellationToken ct)
     {
+        if(!ApplyMapCoordinates((lat,lng)=>{model.Latitude=lat;model.Longitude=lng;})) {
+            const string message="Konum koordinatları geçersiz. Haritadan noktayı yeniden seçiniz.";
+            if(IsWizardAjax)return BadRequest(new{message,step=3});
+            TempData["Error"]=message;
+            return View(await _service.GetOptionsAsync(CurrentUserId,ct));
+        }
         if (!ModelState.IsValid)
         {
-            TempData["Error"]="Lütfen zorunlu alanları kontrol edin.";
+            const string message="Lütfen zorunlu alanları kontrol edin.";
+            if(IsWizardAjax)return BadRequest(new{message,step=FindWizardErrorStep()});
+            TempData["Error"]=message;
             return View(await _service.GetOptionsAsync(CurrentUserId,ct));
         }
         try
@@ -121,13 +155,32 @@ public sealed class WorkRequestPortalController : Controller
             {
                 TempData["Error"]="Talep kaydedildi ancak ek dosyalar saklanamadı. Lütfen sistem yöneticisine başvurun.";
             }
+            var url=Url.Action(nameof(Details),new{id});
+            if(IsWizardAjax)return Json(new {success=true,redirectUrl=url});
             return RedirectToAction(nameof(Details),new {id});
         }
-        catch(InvalidOperationException ex)
+        catch(Exception ex) when (ex is InvalidOperationException or System.ComponentModel.DataAnnotations.ValidationException or ArgumentException)
         {
+            if(IsWizardAjax)return BadRequest(new {message=ex.Message,step=FindWizardErrorStep(ex.Message)});
             TempData["Error"]=ex.Message;
             return View(await _service.GetOptionsAsync(CurrentUserId,ct));
         }
+    }
+    private int FindWizardErrorStep(string? message=null) {
+        if(!string.IsNullOrEmpty(message)) {
+            if(message.Contains("koordinat",StringComparison.OrdinalIgnoreCase)||message.Contains("konum",StringComparison.OrdinalIgnoreCase))return 3;
+            if(message.Contains("dosya",StringComparison.OrdinalIgnoreCase)||message.Contains("ek ",StringComparison.OrdinalIgnoreCase))return 4;
+            if(message.Contains("tür",StringComparison.OrdinalIgnoreCase))return 1;
+            if(message.Contains("demirbaş",StringComparison.OrdinalIgnoreCase))return 2;
+        }
+        foreach(var key in ModelState.Keys.Where(k=>ModelState[k]?.Errors.Count>0)) {
+            if(key.Contains("Latitude",StringComparison.OrdinalIgnoreCase)||key.Contains("Longitude",StringComparison.OrdinalIgnoreCase)||key.Contains("Location",StringComparison.OrdinalIgnoreCase))return 3;
+            if(key.Contains("Description",StringComparison.OrdinalIgnoreCase)||key.Contains("Files",StringComparison.OrdinalIgnoreCase))return 4;
+            if(key.Contains("Asset",StringComparison.OrdinalIgnoreCase))return 2;
+            if(key.Contains("Type",StringComparison.OrdinalIgnoreCase))return 1;
+            if(key.Contains("Unit",StringComparison.OrdinalIgnoreCase))return 0;
+        }
+        return 5;
     }
     [HttpGet]
     public async Task<IActionResult> Mine(CancellationToken ct) => View(await _service.MyRequestsAsync(CurrentUserId,ct));

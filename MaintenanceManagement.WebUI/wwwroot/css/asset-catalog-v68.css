@@ -1,0 +1,188 @@
+/* V68 - Accessible, legible asset picker typography. Scoped to embedded picker only.
+   Source: V67; does not alter the monitoring page, data filters, or selection events. */
+.ac66-picker.ac68-readable {
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif !important;
+    font-size: 15px !important;
+    line-height: 1.5 !important;
+    color: #102a4e !important;
+    -webkit-font-smoothing: antialiased;
+}
+.ac66-picker.ac68-readable .ac63-surface {
+    border-color: #a9c6ec !important;
+}
+.ac66-picker.ac68-readable .ac63-topbar { padding: 13px 15px !important; }
+.ac66-picker.ac68-readable .ac63-count strong {
+    font-size: 18px !important;
+    font-weight: 750 !important;
+    color: #0b2c5c !important;
+    line-height: 1.4 !important;
+}
+.ac66-picker.ac68-readable .ac63-count small {
+    font-size: 13.5px !important;
+    line-height: 1.5 !important;
+    color: #365577 !important;
+}
+.ac66-picker.ac68-readable .ac63-actions .ac63-action {
+    font-size: 14px !important;
+    font-weight: 650 !important;
+    min-height: 42px !important;
+    padding: 9px 13px !important;
+}
+/* A bit more horizontal room is preferable to shrinking text. */
+.ac66-picker.ac68-readable .ac63-table {
+    min-width: 1130px !important;
+    width: 100% !important;
+    table-layout: fixed !important;
+    font-size: 15px !important;
+    line-height: 1.5 !important;
+    color: #102b54 !important;
+}
+.ac66-picker.ac68-readable .ac63-table thead .ac63-header th {
+    font-size: 13.5px !important;
+    font-weight: 750 !important;
+    line-height: 1.4 !important;
+    padding: 13px 8px !important;
+    color: #082a56 !important;
+    background: #d4e5fc !important;
+    white-space: normal !important;
+    vertical-align: middle !important;
+}
+.ac66-picker.ac68-readable .ac63-table thead .ac63-filters th {
+    padding: 11px 7px !important;
+    background: #eaf3ff !important;
+}
+.ac66-picker.ac68-readable .ac63-table thead .ac63-filters .form-control {
+    font-family: inherit !important;
+    height: 43px !important;
+    min-height: 43px !important;
+    font-size: 14px !important;
+    font-weight: 550 !important;
+    line-height: 1.4 !important;
+    padding: 9px 9px !important;
+    color: #122c51 !important;
+    background: #fff !important;
+    border: 1.5px solid #9dbce3 !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+.ac66-picker.ac68-readable .ac63-table thead .ac63-filters .form-control::placeholder {
+    color: #4b6382 !important;
+    opacity: 1 !important;
+}
+.ac66-picker.ac68-readable .ac63-table thead .ac63-filters .form-control:focus-visible {
+    border-color: #1b5cce !important;
+    outline: 2px solid #1b5cce !important;
+    outline-offset: 1px !important;
+    box-shadow: 0 0 0 4px rgba(39, 99, 220, .14) !important;
+}
+.ac66-picker.ac68-readable .ac63-table .ac63-data td {
+    font-family: inherit !important;
+    font-size: 15px !important;
+    font-weight: 550 !important;
+    line-height: 1.5 !important;
+    padding: 13px 8px !important;
+    vertical-align: middle !important;
+    color: #163354 !important;
+    overflow-wrap: break-word;
+}
+.ac66-picker.ac68-readable .ac63-data td strong,
+.ac66-picker.ac68-readable .ac63-asset-name {
+    font-size: 15.5px !important;
+    line-height: 1.45 !important;
+    font-weight: 750 !important;
+    color: #092b55 !important;
+}
+/* Keep the using unit prominent without making each word overly heavy. */
+.ac66-picker.ac68-readable .ac63-table .ac63-data td:nth-child(4) {
+    font-size: 15px !important;
+    line-height: 1.48 !important;
+    font-weight: 650 !important;
+    color: #0a294f !important;
+}
+.ac66-picker.ac68-readable .ac63-code {
+    font-size: 14px !important;
+    font-weight: 750 !important;
+    line-height: 1.35 !important;
+    padding: 6px 8px !important;
+    color: #104cb1 !important;
+}
+.ac66-picker.ac68-readable .ac63-barcode {
+    font-size: 14.5px !important;
+    font-weight: 750 !important;
+    padding: 5px 7px !important;
+    color: #0a315e !important;
+}
+.ac66-picker.ac68-readable .ac66-custodian-name {
+    display: inline-flex !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+    color: #0f3464 !important;
+    font-size: 14.5px !important;
+    font-weight: 650 !important;
+    line-height: 1.45 !important;
+}
+.ac66-picker.ac68-readable .ac66-custodian-name i { margin-top: 4px; }
+.ac66-picker.ac68-readable .ac66-not-assigned {
+    color: #51657f !important;
+    font-size: 14px !important;
+    font-style: normal !important;
+    font-weight: 550 !important;
+}
+.ac66-picker.ac68-readable .ac63-data .ac-status {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    padding: 7px 10px !important;
+    line-height: 1.35 !important;
+}
+.ac66-picker.ac68-readable .js-choose-asset {
+    font-family: inherit !important;
+    font-size: 14.5px !important;
+    font-weight: 750 !important;
+    min-height: 43px !important;
+    min-width: 76px !important;
+    padding: 9px 12px !important;
+    border-radius: 8px !important;
+    box-shadow: 0 2px 5px rgba(15, 75, 170, .12) !important;
+}
+.ac66-picker.ac68-readable .js-choose-asset:focus-visible,
+.ac66-picker.ac68-readable .ac63-actions .ac63-action:focus-visible,
+.ac66-picker.ac68-readable .ac63-paging a:focus-visible {
+    outline: 3px solid #082f77 !important;
+    outline-offset: 3px !important;
+}
+.ac66-picker.ac68-readable .ac63-footer,
+.ac66-picker.ac68-readable .ac63-footer label {
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    color: #24476e !important;
+}
+.ac66-picker.ac68-readable .ac63-paging .form-control {
+    font-size: 14px !important;
+    height: 40px !important;
+    min-width: 60px !important;
+}
+.ac66-picker.ac68-readable .ac63-paging .btn {
+    min-width: 38px !important;
+    min-height: 40px !important;
+}
+.ac66-picker.ac68-readable .ac65-feedback { font-size: 13px !important; }
+/* Eight semantic columns; preserve access to the right-hand Seç button. */
+.ac66-picker.ac68-readable .ac63-table th:nth-child(1),
+.ac66-picker.ac68-readable .ac63-table td:nth-child(1) { width: 95px !important; min-width: 95px !important; }
+.ac66-picker.ac68-readable .ac63-table th:nth-child(2),
+.ac66-picker.ac68-readable .ac63-table td:nth-child(2) { width: 165px !important; min-width: 165px !important; }
+.ac66-picker.ac68-readable .ac63-table th:nth-child(3),
+.ac66-picker.ac68-readable .ac63-table td:nth-child(3) { width: 150px !important; min-width: 150px !important; }
+.ac66-picker.ac68-readable .ac63-table th:nth-child(4),
+.ac66-picker.ac68-readable .ac63-table td:nth-child(4) { width: 210px !important; min-width: 210px !important; }
+.ac66-picker.ac68-readable .ac63-table th:nth-child(5),
+.ac66-picker.ac68-readable .ac63-table td:nth-child(5) { width: 180px !important; min-width: 180px !important; }
+.ac66-picker.ac68-readable .ac63-table th:nth-child(6),
+.ac66-picker.ac68-readable .ac63-table td:nth-child(6) { width: 115px !important; min-width: 115px !important; }
+.ac66-picker.ac68-readable .ac63-table th:nth-child(7),
+.ac66-picker.ac68-readable .ac63-table td:nth-child(7) { width: 100px !important; min-width: 100px !important; }
+.ac66-picker.ac68-readable .ac63-table th:nth-child(8),
+.ac66-picker.ac68-readable .ac63-table td:nth-child(8) { width: 115px !important; min-width: 115px !important; }
+@media (max-width: 1150px) {
+    .ac66-picker.ac68-readable .ac63-table { min-width: 1130px !important; }
+}

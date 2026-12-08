@@ -5,7 +5,11 @@
   const $ = id => document.getElementById(id);
   const data = JSON.parse($('wrp-data').textContent);
   const input = { unit: $('wrp-unit'), type: $('wrp-type'), sub: $('wrp-subtype'), location: $('wrp-location'), asset: $('wrp-asset') };
+  // V55: Başlangıçtaki setMode('registered') summary() çağırır; seçim elemanları bundan önce tanımlanmalıdır.
+  const teamSelect=$('wrp-team'), memberBox=$('wrp-team-members');
   let step = 0, mode = 'none', map = null, freeMarker = null, markerLayer = null;
+  // V52: Konum arama/mahalle değişimi sırasında kullanılan değişken tek kapsamda tanımlanmalı.
+  let resolvedLocationName = '';
   let chosenFiles = [];
   const MAX_FILES=5, MAX_SIZE=10*1024*1024;
   const allowedExt=/\.(pdf|jpe?g|png)$/i;
@@ -242,7 +246,12 @@
     });
     summary(); setTimeout(() => map?.invalidateSize(), 80);
   }
-  root.querySelectorAll('.wrp-mode').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  // V54: Aynı aktif seçim tekrar tıklanırsa kayıtlı konum gösterimi kapatılabilir.
+  // Serbest nokta seçimi ve demirbaşın konum kilidi mevcut işleyişini korur.
+  root.querySelectorAll('.wrp-mode').forEach(b => b.addEventListener('click', () => {
+    if (autoLocked) return; // Demirbaşın konumunu değiştirmek için mevcut kilit kaldırma kullanılır.
+    setMode(mode === b.dataset.mode ? 'none' : b.dataset.mode);
+  }));
   $('wrp-clear-location').addEventListener('click', () => {
     if(autoLocked)return;
     input.location.value = ''; clearFree();
@@ -348,22 +357,91 @@
   }
   $('wrp-next').addEventListener('click', () => { if (validate(step)) show(step+1); });
   $('wrp-back').addEventListener('click', () => show(step-1));
-  $('wrp-preview-jump').addEventListener('click',()=>{
-    for(let i=0;i<6;i++) if(!validate(i)){show(i);return;}
-    show(6);
+  // V57: Kaydetmeden cikis, yalnizca acik kullanici onayi ile yapilir.
+  const cancelButton = $('wrp-cancel');
+  const cancelDialog = $('wrp-cancel-dialog');
+  const continueButton = $('wrp-cancel-continue');
+  const confirmButton = $('wrp-cancel-confirm');
+  cancelButton.addEventListener('click', () => {
+    if (typeof cancelDialog.showModal === 'function') cancelDialog.showModal();
+    else if (window.confirm('Kaydedilmemiş bilgiler silinecek. Vazgeçmek istiyor musunuz?')) leaveWizard();
   });
+  continueButton.addEventListener('click', () => cancelDialog.close());
+  confirmButton.addEventListener('click', leaveWizard);
+  function leaveWizard() {
+    // Form ve dosya secimleri sayfadan ayrilmadan once temizlenir; sunucuya POST gonderilmez.
+    const form = $('wrp-form');
+    form.reset();
+    const files = $('wrp-files');
+    if (files) files.value = '';
+    if (typeof chosenFiles !== 'undefined') chosenFiles.length = 0;
+    if (cancelDialog.open) cancelDialog.close();
+    // replace(): Geri tusuyla dolu taslaga donulmesini engeller.
+    window.location.replace(cancelButton.dataset.returnUrl);
+  }
+
   steps.forEach(b => b.addEventListener('click', () => { const t=Number(b.dataset.step); if (t <= step) show(t); else { for(let i=step;i<t;i++) if(!validate(i)){show(i);return;} show(t); } }));
-  $('wrp-form').addEventListener('submit', e => {
-    // Persist selected Kocaeli / ilçe / mahalle, not raw coordinates as display text.
-    if(mode==='free' && $('wrp-lat').value && $('wrp-lng').value){
-      const administrative=resolvedLocationName || ['Kocaeli',districtEl.value,neighborhoodEl.value].filter(Boolean).join(' / ');
-      const note=$('wrp-location-desc').value.trim();
-      const full=note.startsWith(administrative) ? note : [administrative,note].filter(Boolean).join(' — ');
-      if(full.length>500){e.preventDefault();show(3);$('wrp-location-desc').setCustomValidity('Konum açıklaması toplam 500 karakteri aşamaz.');$('wrp-location-desc').reportValidity();return;}
-      $('wrp-location-desc').value=full;
+  // V59: Sunucu hatalarinda sayfa yenilenmez, girilen veriler/dosyalar korunur.
+  const wizardForm = $('wrp-form');
+  const wizardSaveButton = $('wrp-save');
+  const wizardSaveLabel = wizardSaveButton.innerHTML;
+  let wizardSaving = false;
+  const wizardError = document.createElement('div');
+  wizardError.id = 'wrp-server-error-v59';
+  wizardError.className = 'alert alert-danger d-none';
+  wizardError.setAttribute('role', 'alert');
+  wizardError.setAttribute('aria-live', 'assertive');
+  root.querySelector('.wrp-steps')?.before(wizardError);
+  function showSaveError(message, targetStep) {
+    show(Number.isInteger(targetStep) ? Math.max(0, Math.min(panels.length-1,targetStep)) : panels.length-1);
+    wizardError.textContent = message || 'Kayıt tamamlanamadı. Bilgilerinizi kontrol edip tekrar deneyiniz.';
+    wizardError.classList.remove('d-none');
+    wizardError.scrollIntoView({block:'center',behavior:'smooth'});
+  }
+  wizardForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (wizardSaving) return;
+    wizardError.classList.add('d-none');
+    if (mode === 'free' && $('wrp-lat').value && $('wrp-lng').value) {
+      const administrative = resolvedLocationName || ['Kocaeli',districtEl.value,neighborhoodEl.value].filter(Boolean).join(' / ');
+      const note = $('wrp-location-desc').value.trim();
+      const full = note.startsWith(administrative) ? note : [administrative,note].filter(Boolean).join(' — ');
+      if (full.length > 500) {showSaveError('Konum açıklaması 500 karakteri aşamaz.',3);return;}
+      $('wrp-location-desc').value = full;
     }
-    for (let i=0;i<5;i++) if (!validate(i)) { e.preventDefault(); show(i); return; }
-    const b=$('wrp-save');b.disabled=true;b.textContent='Kaydediliyor...';
+    for (let i=0; i<6; i++) {
+      if (!validate(i)) {show(i);return;}
+    }
+    // Kayitli konum seciliyken eski koordinatlari gonderme.
+    const payload = new FormData(wizardForm);
+    if (mode !== 'free') {payload.delete('Latitude');payload.delete('Longitude');}
+    else {
+      const lat=Number($('wrp-lat').value),lng=Number($('wrp-lng').value);
+      if (!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180||!$('wrp-lat').value||!$('wrp-lng').value) {
+        showSaveError('Harita koordinatları geçersiz. Haritadan tekrar nokta seçiniz.',3);return;
+      }
+      payload.set('Latitude',lat.toFixed(7));payload.set('Longitude',lng.toFixed(7));
+      payload.delete('SiteLocationId');
+    }
+    wizardSaving=true;
+    wizardSaveButton.disabled=true;
+    wizardSaveButton.textContent='Kaydediliyor...';
+    try {
+      const response=await fetch(wizardForm.action,{
+        method:'POST',body:payload,credentials:'same-origin',
+        headers:{'X-Requested-With':'XMLHttpRequest','Accept':'application/json'},redirect:'follow'
+      });
+      if(response.redirected && response.url && response.url.includes('/Account/')) {window.location.assign(response.url);return;}
+      const contentType=response.headers.get('content-type')||'';
+      if(!contentType.includes('application/json'))throw new Error('Sunucudan beklenmeyen yanıt alındı. Form bilgileri korunuyor.');
+      const result=await response.json();
+      if(response.ok && result.success && result.redirectUrl) {window.location.assign(result.redirectUrl);return;}
+      showSaveError(result.message || 'Kayıt tamamlanamadı.',Number.isInteger(result.step)?result.step:panels.length-1);
+    } catch (error) {
+      showSaveError(error.message || 'Sunucuya ulaşılamadı. Bilgileriniz korunuyor.',panels.length-1);
+    } finally {
+      wizardSaving=false;wizardSaveButton.disabled=false;wizardSaveButton.innerHTML=wizardSaveLabel;
+    }
   });
   // Dosyalar form submit edilene kadar tarayıcıda tutulur, yerel ek listesi gösterilir.
   const fileInput=$('wrp-files'), dropzone=$('wrp-dropzone'), fileList=$('wrp-file-list');
@@ -405,84 +483,186 @@
   ['dragenter','dragover'].forEach(evt=>dropzone.addEventListener(evt,e=>{e.preventDefault();dropzone.classList.add('dragover');}));
   ['dragleave','drop'].forEach(evt=>dropzone.addEventListener(evt,e=>{e.preventDefault();dropzone.classList.remove('dragover');}));
   dropzone.addEventListener('drop',e=>addFiles(Array.from(e.dataTransfer.files)));
-  // Kocaeli idari adres seçimleri, 2026 TurkiyeAPI salt okunur endpoint'lerinden.
-  // API erişilemezse yalnızca ilçeler için yerel yedek liste kullanılır; mahalle uydurulmaz.
-  const districtEl=$('wrp-district'), neighborhoodEl=$('wrp-neighborhood'), findAddress=$('wrp-address-find');
+  // V49: Demirbaş Yerleri Tanıtımı / Demirbaş Tanıtımı ile aynı ilçe-mahalle kaynağı.
+  // Ortak AssetRegions modülü ilçe ID'sini option.dataset.id içinde saklar.
+  const districtEl=$('wrp-district'), neighborhoodEl=$('wrp-neighborhood');
   const addressInfo=$('wrp-address-help');
-  const DISTRICTS=['Başiskele','Çayırova','Darıca','Derince','Dilovası','Gebze','Gölcük','İzmit','Kandıra','Karamürsel','Kartepe','Körfez'];
-  const api='https://api.turkiyeapi.dev/v1';
-  const districtIdMap=new Map();
-  async function fetchAdministrative(url){
-    const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),10000);
-    try {const r=await fetch(url,{signal:controller.signal});if(!r.ok)throw new Error('API '+r.status);
-      const response=await r.json();if(!Array.isArray(response.data))throw new Error('Yanıt formatı');return response.data;
-    } finally {clearTimeout(timeout);}
-  }
+  const regions=window.AssetRegions;
+  let neighborhoodLoadVersion=0;
   async function loadDistricts(){
+    if(!regions){
+      addressInfo.textContent='Konum seçim modülü yüklenemedi. Sayfayı yenileyin.';
+      return;
+    }
     addressInfo.textContent='Kocaeli ilçeleri yükleniyor...';
-    try {
-      const items=await fetchAdministrative(api+'/districts?province=Kocaeli&limit=100');
-      const normalized=items.filter(x=>x.province==='Kocaeli'||Number(x.provinceId)===41);
-      if(!normalized.length)throw new Error('İlçe listesi boş');
-      districtEl.replaceChildren(new Option('İlçe seçiniz',''));
-      normalized.sort((a,b)=>a.name.localeCompare(b.name,'tr')).forEach(x=>{districtEl.add(new Option(x.name,x.name));districtIdMap.set(x.name,x.id);});
-      addressInfo.textContent='Kocaeli ilçesini seçerek mahalleleri listeleyebilirsiniz.';
-    }catch{
-      districtEl.replaceChildren(new Option('İlçe seçiniz',''));
-      DISTRICTS.forEach(name=>districtEl.add(new Option(name,name)));
-      addressInfo.textContent='İlçe seçenekleri çevrimdışı yedek listeden yüklendi. Mahalleler için internet/API erişimi gerekir.';
+    const preselected=districtEl.value;
+    try{
+      const rows=await regions.loadDistrictSelect(districtEl,preselected);
+      addressInfo.textContent=rows.length
+        ? 'İlçeyi seçtiğinizde mahalleler otomatik listelenecek.'
+        : 'Kocaeli ilçeleri bulunamadı.';
+      if(districtEl.value)await loadNeighborhoods();
+      else regions.setOptions(neighborhoodEl,[],'Önce ilçe seçiniz');
+    }catch(error){
+      addressInfo.textContent='İlçe servisine ulaşılamadı. Haritadan nokta seçmeye devam edebilirsiniz.';
+      regions.setOptions(neighborhoodEl,[],'Önce ilçe seçiniz');
     }
   }
-  districtEl.addEventListener('change',async()=>{resolvedLocationName='';summary();
-    neighborhoodEl.replaceChildren(new Option(districtEl.value?'Mahalleler yükleniyor...':'Önce ilçe seçiniz',''));
-    neighborhoodEl.disabled=true;
-    if(!districtEl.value)return;
-    addressInfo.textContent=districtEl.value+' ilçesine ait mahalleler yükleniyor...';
-    try {
-      let id=districtIdMap.get(districtEl.value);
-      if(!id){
-        const districts=await fetchAdministrative(api+'/districts?province=Kocaeli&limit=100');
-        id=districts.find(x=>x.name===districtEl.value)?.id;
-      }
-      if(!id)throw new Error('İlçe ID bulunamadı');
-      const response=await fetch(api+'/districts/'+encodeURIComponent(id));
-      if(!response.ok)throw new Error('Mahalle servisi');
-      const json=await response.json();
-      const names=(json.data?.neighborhoods||[]).map(x=>x.name).filter(Boolean).sort((a,b)=>a.localeCompare(b,'tr'));
-      if(!names.length)throw new Error('Mahalle listesi boş');
-      neighborhoodEl.replaceChildren(new Option('Mahalle seçiniz',''));
-      names.forEach(name=>neighborhoodEl.add(new Option(name,name)));
-      neighborhoodEl.disabled=false;
-      addressInfo.textContent=names.length+' mahalle bulundu. İsterseniz mahalleyi seçip haritada arayın.';
-    }catch{
-      neighborhoodEl.replaceChildren(new Option('Mahalle verisi alınamadı',''));
-      addressInfo.textContent='Mahalle API verisi alınamadı. Haritadan serbest nokta seçmeye devam edebilirsiniz.';
+  // V50: İlçe adının görünmesi, option.dataset.id değerinin dolu olduğu anlamına gelmez.
+  // Demirbaş sayfalarında çalışan ortak modülü değiştirmeden yalnızca bu iki
+  // sihirbaz için ilçe kimliği ve API yedek sorgusunu sağlamlaştırıyoruz.
+  const neighborhoodCacheV50=new Map();
+  async function fetchAddressListV50(url){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),12000);
+    try{
+      const response=await fetch(url,{headers:{Accept:'application/json'},signal:controller.signal});
+      if(!response.ok)throw new Error('Adres servisi HTTP '+response.status);
+      const payload=await response.json();
+      if(payload.status && payload.status!=='OK')throw new Error('Adres servisi: '+(payload.message||payload.status));
+      return payload.data;
+    }finally{clearTimeout(timer);}
+  }
+  async function loadNeighborhoodsResilientV50(){
+    const districtName=districtEl.value.trim();
+    const selected=districtEl.selectedOptions?.[0];
+    let districtId=selected?.dataset?.id||'';
+    if(!districtId){
+      // Eski seçenekler yalnız ilçe adını tuttuğundan ID'siz kalabilir.
+      try{
+        const districts=await fetchAddressListV50('https://api.turkiyeapi.dev/v1/districts?provinceId=41&limit=100');
+        const matching=(Array.isArray(districts)?districts:[]).find(d=>
+          Number(d.provinceId)===41 && d.name?.toLocaleLowerCase('tr-TR')===districtName.toLocaleLowerCase('tr-TR'));
+        if(matching?.id){districtId=String(matching.id);if(selected)selected.dataset.id=districtId;}
+      }catch(e){console.warn('İlçe kimliği sorgusu başarısız:',e);}
     }
+    const cacheKey=districtId||'Kocaeli/'+districtName;
+    if(neighborhoodCacheV50.has(cacheKey)){
+      const cached=neighborhoodCacheV50.get(cacheKey);
+      regions.setOptions(neighborhoodEl,cached,'Mahalle seçiniz');
+      return cached;
+    }
+    const endpoints=[];
+    if(districtId){
+      endpoints.push('https://api.turkiyeapi.dev/v1/districts/'+encodeURIComponent(districtId));
+      endpoints.push('https://api.turkiyeapi.dev/v1/neighborhoods?districtId='+encodeURIComponent(districtId)+'&limit=1000');
+    }
+    // data-id bulunmasa bile ilçe adıyla mahalleleri getirmeye devam et.
+    endpoints.push('https://api.turkiyeapi.dev/v1/neighborhoods?provinceId=41&district='+encodeURIComponent(districtName)+'&limit=1000');
+    let lastError=null;
+    for(const endpoint of endpoints){
+      try{
+        const data=await fetchAddressListV50(endpoint);
+        const list=Array.isArray(data)?data:(Array.isArray(data?.neighborhoods)?data.neighborhoods:[]);
+        const rows=list.filter(x=>typeof x==='string'||(x&&x.name))
+          .map(x=>typeof x==='string'?{name:x}:{id:x.id,name:x.name})
+          .sort((a,b)=>a.name.localeCompare(b.name,'tr'));
+        if(rows.length){
+          neighborhoodCacheV50.set(cacheKey,rows);
+          regions.setOptions(neighborhoodEl,rows,'Mahalle seçiniz');
+          return rows;
+        }
+      }catch(error){lastError=error;console.warn('Mahalle sorgusu:',endpoint,error);}
+    }
+    regions.setOptions(neighborhoodEl,[],'Mahalle bulunamadı');
+    if(lastError)throw lastError;
+    return [];
+  }
+  async function loadNeighborhoods(){
+    const current=++neighborhoodLoadVersion;
+    resolvedLocationName='';summary();
+    if(!regions)return;
+    if(!districtEl.value){
+      regions.setOptions(neighborhoodEl,[],'Önce ilçe seçiniz');
+      addressInfo.textContent='Önce bir ilçe seçiniz.';
+      return;
+    }
+    regions.setOptions(neighborhoodEl,[],'Mahalleler yükleniyor...');
+    addressInfo.textContent=districtEl.value+' ilçesine ait mahalleler yükleniyor...';
+    try{
+      const rows=await loadNeighborhoodsResilientV50();
+      if(current!==neighborhoodLoadVersion)return;
+      addressInfo.textContent=rows.length
+        ? rows.length+' mahalle bulundu. Mahalle seçtiğinizde harita otomatik olarak o mahalleye odaklanacak.'
+        : 'Bu ilçeye ait mahalle kaydı bulunamadı. Haritadan konum seçebilirsiniz.';
+    }catch(error){
+      if(current!==neighborhoodLoadVersion)return;
+      regions.setOptions(neighborhoodEl,[],'Mahalleler yüklenemedi');
+      addressInfo.textContent='Mahalle listesi alınamadı: '+(error?.message||'Bilinmeyen hata')+'. F12 > Network bölümünde api.turkiyeapi.dev isteğini kontrol edin.';
+    }
+  }
+  districtEl.addEventListener('change',loadNeighborhoods);
+  // V53: Mahalle seçimi ile harita odağını otomatik değiştir.
+  // Konum seçimi değildir: mevcut kayıtlı yer, serbest nokta veya demirbaşın
+  // otomatik konumu korunur. Yeni nokta sadece harita tıklamasıyla kaydedilir.
+  let focusTimerV53 = null;
+  let focusGenerationV53 = 0;
+  let lastGeocodeStartV53 = 0;
+  const focusCacheV53 = new Map();
+  const pauseV53 = ms => new Promise(resolve => setTimeout(resolve, ms));
+  async function focusNeighborhoodV53() {
+    const generation = ++focusGenerationV53;
+    if (focusTimerV53) { clearTimeout(focusTimerV53); focusTimerV53 = null; }
+    const district = districtEl.value.trim();
+    const neighborhood = neighborhoodEl.value.trim();
+    if (!district || !neighborhood) return;
+    if (!map) { addressInfo.textContent = 'Harita henüz yüklenemedi.'; return; }
+    const key = `${district.toLocaleLowerCase('tr-TR')}/${neighborhood.toLocaleLowerCase('tr-TR')}`;
+    const cached = focusCacheV53.get(key);
+    if (cached) {
+      map.setView(cached, 15, {animate:true});
+      setTimeout(() => map.invalidateSize(), 150);
+      addressInfo.textContent = `${neighborhood} mahallesine odaklanıldı. Konum işaretlemek için haritaya tıklayın.`;
+      return;
+    }
+    addressInfo.textContent = `${neighborhood} mahallesi haritada aranıyor...`;
+    // Nominatim: tek kullanıcı seçimi için bir arama, en çok saniyede bir istek.
+    // Kullanıcının hızlı art arda yaptığı seçimlerin yalnızca sonuncusu işlenir.
+    focusTimerV53 = setTimeout(async () => {
+      if (generation !== focusGenerationV53) return;
+      const elapsed = Date.now() - lastGeocodeStartV53;
+      if (elapsed < 1200) await pauseV53(1200 - elapsed);
+      if (generation !== focusGenerationV53) return;
+      const query = `${neighborhood} Mahallesi, ${district}, Kocaeli, Türkiye`;
+      const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tr&q=' + encodeURIComponent(query);
+      lastGeocodeStartV53 = Date.now();
+      try {
+        const response = await fetch(url, {headers:{'Accept-Language':'tr'}});
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const places = await response.json();
+        if (generation !== focusGenerationV53) return;
+        const place = places[0];
+        const lat = Number(place?.lat), lon = Number(place?.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+          addressInfo.textContent = `${neighborhood} mahallesinin harita merkezi bulunamadı. Haritayı elle kullanabilirsiniz.`;
+          return;
+        }
+        const center = [lat,lon];
+        focusCacheV53.set(key,center);
+        map.setView(center,15,{animate:true});
+        setTimeout(() => map.invalidateSize(),150);
+        addressInfo.textContent = `${neighborhood} mahallesine odaklanıldı. Nokta kaydetmek için haritaya tıklayın veya Harita Ortasını Seç düğmesini kullanın.`;
+      } catch(error) {
+        if (generation === focusGenerationV53)
+          addressInfo.textContent = 'Harita adres servisine erişilemedi. Haritayı elle kullanabilirsiniz.';
+      }
+    }, 850);
+  }
+  districtEl.addEventListener('change', () => {
+    focusGenerationV53++;
+    if (focusTimerV53) clearTimeout(focusTimerV53);
   });
-  findAddress.addEventListener('click',async()=>{
-    if(!districtEl.value){districtEl.focus(); addressInfo.textContent='Önce bir ilçe seçin.';return;}
-    const query=[neighborhoodEl.value?neighborhoodEl.value+' Mahallesi':null,districtEl.value,'Kocaeli','Türkiye'].filter(Boolean).join(', ');
-    if(!map){addressInfo.textContent='Harita henüz yüklenemedi.';return;}
-    findAddress.disabled=true;addressInfo.textContent='Haritada yer aranıyor: '+query;
-    try {
-      // Kullanıcı etkileşimiyle yapılan tek sorgu; Nominatim kullanım sınırlarına uyulur.
-      const url='https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tr&q='+encodeURIComponent(query);
-      const result=await fetch(url,{headers:{'Accept-Language':'tr'}});
-      if(!result.ok)throw new Error('Harita arama hizmeti');
-      const places=await result.json();
-      if(!places.length){addressInfo.textContent='Aranan adres bulunamadı. Haritadan nokta seçebilirsiniz.';return;}
-      map.setView([Number(places[0].lat),Number(places[0].lon)],neighborhoodEl.value?16:12);
-      setMode('free'); // Sadece görüntüyü taşır; kullanıcı işaretlemeden koordinat kaydedilmez.
-      addressInfo.textContent='Harita bulundu. Konum eklemek için haritaya tıklayın veya Harita Ortasını Seç düğmesini kullanın.';
-      setTimeout(()=>map.invalidateSize(),120);
-    }catch{addressInfo.textContent='Adres arama hizmetine ulaşılamadı. Haritayı elle kullanabilirsiniz.';}
-    finally{findAddress.disabled=false;}
+  neighborhoodEl.addEventListener('change', () => {
+    resolvedLocationName = '';
+    summary();
+    focusNeighborhoodV53();
   });
+  // V56: Kayıtlı kurum konumları isteğe bağlıdır; başlangıçta gösterim kapalı kalır.
+  // Personel düğmeyi seçtiğinde mevcut setMode('registered') katmanı açar.
+  // V55 başlatma sırası ve demirbaşın otomatik konum kilidi korunur.
   loadDistricts();
   // İlk render, takım/personel değişkenleri tanımlandıktan sonra yapılır.
 
-  const teamSelect=$('wrp-team'), memberBox=$('wrp-team-members');
   function selectedTeamText(){
     const team=teamSelect.selectedOptions?.[0]?.textContent || 'Seçilmedi';
     const names=[...memberBox.querySelectorAll('input[name="AssignedUserIds"]:checked')].map(x=>x.dataset.personName);

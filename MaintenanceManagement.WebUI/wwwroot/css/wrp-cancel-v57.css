@@ -1,0 +1,12 @@
+/* V57 – İş Talebi / İş Emri oluşturma, onaylı vazgeçme diyaloğu */
+.wrp-cancel-dialog{border:0;border-radius:18px;padding:0;width:min(94vw,480px);max-height:90vh;overflow:auto;box-shadow:0 22px 70px rgba(4,29,77,.27);color:#102b5c;background:#fff}
+.wrp-cancel-dialog::backdrop{background:rgba(9,30,69,.55);backdrop-filter:blur(2px)}
+.wrp-cancel-dialog-inner{padding:30px 28px 26px;text-align:center}
+.wrp-cancel-icon{height:66px;width:66px;border-radius:18px;margin:0 auto 18px;background:#fff1e8;color:#c75b1c;display:flex;align-items:center;justify-content:center;font-size:29px}
+.wrp-cancel-dialog h4{font-size:1.18rem;font-weight:750;line-height:1.45;margin:0 0 10px;color:#0c2c64}
+.wrp-cancel-dialog p{color:#627695;line-height:1.65;font-size:.94rem;margin:0 0 25px}
+.wrp-cancel-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.wrp-cancel-actions .btn{border-radius:9px;font-weight:650;padding:10px 16px}
+.wrp .wrp-actions #wrp-cancel{border-radius:9px;border-color:#dc6b75;color:#b42334;background:#fff}
+.wrp .wrp-actions #wrp-cancel:hover,.wrp .wrp-actions #wrp-cancel:focus{background:#fff1f2;border-color:#c92b40}
+@media(max-width:520px){.wrp-cancel-dialog-inner{padding:24px 17px}.wrp-cancel-actions{flex-direction:column}.wrp-cancel-actions .btn{width:100%}}

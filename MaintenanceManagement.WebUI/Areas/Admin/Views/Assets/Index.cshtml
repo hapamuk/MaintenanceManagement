@@ -4,91 +4,192 @@
     ViewData["Title"] = "Demirbaş Listesi";
     var f = Model.Filter;
     var pickerMode = (bool?)ViewData["AssetSelectionMode"] == true;
+    var hasFilters = !string.IsNullOrWhiteSpace(f.Code) || !string.IsNullOrWhiteSpace(f.AssetName)
+        || !string.IsNullOrWhiteSpace(f.Search) || f.CategoryId.HasValue || !string.IsNullOrWhiteSpace(f.Kind)
+        || !string.IsNullOrWhiteSpace(f.BrandModel) || !string.IsNullOrWhiteSpace(f.Brand) || !string.IsNullOrWhiteSpace(f.Model) || !string.IsNullOrWhiteSpace(f.ResponsibleUnit)
+        || !string.IsNullOrWhiteSpace(f.UsingUnit) || !string.IsNullOrWhiteSpace(f.Custodian) || !string.IsNullOrWhiteSpace(f.Barcode)
+        || !string.IsNullOrWhiteSpace(f.Status) || f.CreatedFrom.HasValue || f.CreatedTo.HasValue;
     string detailUrl(int id) => Url.Action("Details", "AssetWizard", new { area = "Admin", id }) ?? "#";
+    string pageUrl(int page) => Url.Action("Index", "Assets", new {
+        area="Admin", picker=pickerMode ? "true" : null,
+        Code=f.Code, AssetName=f.AssetName, Search=f.Search,
+        Status=f.Status, CategoryId=f.CategoryId, Kind=pickerMode ? null : f.Kind,
+        BrandModel=f.BrandModel, Brand=f.Brand, Model=f.Model, ResponsibleUnit=f.ResponsibleUnit,
+        UsingUnit=f.UsingUnit, Custodian=f.Custodian, Barcode=f.Barcode,
+        CreatedFrom=f.CreatedFrom?.ToString("yyyy-MM-dd"),
+        CreatedTo=f.CreatedTo?.ToString("yyyy-MM-dd"),
+        Page=page,PageSize=f.PageSize
+    }) ?? "#";
 }
 @if (pickerMode)
 {
     <link rel="stylesheet" href="~/tema/vendor/fontawesome-free/css/all.min.css" />
     <link rel="stylesheet" href="~/tema/css/sb-admin-2.min.css" />
     <link rel="stylesheet" href="~/css/asset-catalog.css" asp-append-version="true" />
-    <style>
-        body { background: #f2f7ff; margin: 0; padding: 12px; }
-        .ac-page { padding: 0 !important; }
-        .ac-page-title { display: none !important; }
-        .ac-surface { border: 1px solid #d4e3fa; border-radius: 12px; }
-    </style>
 }
-
-<div class="container-fluid ac-page">
-    <div class="ac-page-title">
-        <div class="ac-heading"><span class="ac-heading-icon"><i class="fas fa-boxes"></i></span>
-            <div><h1>Demirbaş Listesi</h1><p>Kayıtlı demirbaşları arayın, filtreleyin ve detaylarını inceleyin.</p></div>
+<link rel="stylesheet" href="~/css/asset-catalog-v63.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/asset-catalog-v64.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/asset-catalog-v65.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/asset-catalog-v66.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/asset-catalog-v68.css" asp-append-version="true" />
+<div class="container-fluid ac-page ac63-page ac64-page ac65-page @(pickerMode ? "ac63-picker ac65-picker ac66-picker ac68-readable" : "ac63-monitor ac64-monitor ac65-monitor")">
+    @if (!pickerMode)
+    {
+        <div class="ac-page-title ac63-page-title">
+            <div class="ac-heading"><span class="ac-heading-icon"><i class="fas fa-boxes"></i></span>
+                <div><h1>Demirbaş Listesi</h1><p>Kayıtlı demirbaşları arayın, filtreleyin ve detaylarını inceleyin.</p></div>
+            </div>
+            <a class="btn btn-primary ac-main-btn" asp-area="Admin" asp-controller="AssetWizard" asp-action="Create"><i class="fas fa-plus mr-2"></i>Yeni Demirbaş</a>
         </div>
-        <a class="btn btn-primary ac-main-btn" asp-area="Admin" asp-controller="AssetWizard" asp-action="Create"><i class="fas fa-plus mr-2"></i>Yeni Demirbaş</a>
-    </div>
-    <div class="ac-overview mb-3"><span class="ac-overview-icon"><i class="fas fa-clipboard-list"></i></span><div><small>Filtrelerle eşleşen demirbaş</small><strong>@Model.TotalCount.ToString("N0")</strong></div><div class="ac-overview-note">Listeleme veritabanında sayfalanır; yalnızca bu sayfanın kayıtları yüklenir.</div></div>
-    <div class="ac-surface">
-        <form asp-area="Admin" asp-controller="Assets" asp-action="Index" method="get" class="ac-filters" id="ac-filter-form">
+    }
+    <div class="ac-surface ac63-surface">
+        <div class="ac63-topbar">
+            <div class="ac63-count"><span class="ac63-count-icon"><i class="fas fa-clipboard-list"></i></span>
+                <div><strong>@Model.TotalCount kayıt</strong><small>@(pickerMode ? "Demirbaşı barkod ve zimmet bilgisine göre kontrol edin; sağdan Seç butonunu kullanın." : "Sütun filtreleri yazdıkça otomatik uygulanır.")</small></div>
+                @if (hasFilters) { <span class="ac63-active-label">Filtre uygulandı</span> }
+            </div>
+            <div class="ac65-feedback" id="ac65-feedback" role="status" aria-live="polite"></div>
+            <div class="ac63-actions">
+                @if (!pickerMode)
+                {
+                    <button type="button" class="btn ac63-action" id="ac63-export-csv" title="Yalnızca bu sayfadaki kayıtları Excel uyumlu CSV olarak aktar"><i class="fas fa-file-excel"></i> Excel</button>
+                    <button type="button" class="btn ac63-action" id="ac63-print" title="Görünen sayfayı PDF olarak kaydetmek için yazdır"><i class="fas fa-file-pdf"></i> PDF</button>
+                }
+                <a class="btn ac63-action" asp-area="Admin" asp-controller="Assets" asp-action="Index" asp-route-picker="@(pickerMode ? "true" : null)" title="Filtreleri temizle"><i class="fas fa-undo"></i> Temizle</a>
+            </div>
+        </div>
+        <form method="get" asp-area="Admin" asp-controller="Assets" asp-action="Index" id="ac63-filter-form">
             @if (pickerMode) { <input type="hidden" name="picker" value="true" /> }
-            <div class="ac-field ac-search"><label for="ac-search">Demirbaş ara</label><div class="ac-search-wrap"><i class="fas fa-search"></i><input id="ac-search" class="form-control" name="Search" value="@f.Search" maxlength="100" placeholder="Kod, ad, barkod, seri veya envanter numarası" /></div></div>
-            <div class="ac-field"><label for="ac-category">Kategori</label><select class="form-control" id="ac-category" name="CategoryId"><option value="">Tüm kategoriler</option>@foreach (var c in Model.Categories) { if (f.CategoryId == c.Id) { <option selected value="@c.Id">@c.Name</option> } else { <option value="@c.Id">@c.Name</option> } }</select></div>
-            <div class="ac-field"><label for="ac-status">Durum</label><select class="form-control" id="ac-status" name="Status"><option value="">Tüm durumlar</option>@foreach (var s in new[] { "Active", "Passive", "Scrap" }) { if (string.Equals(f.Status,s,StringComparison.OrdinalIgnoreCase)) { <option selected value="@s">@(s=="Active"?"Aktif":s=="Passive"?"Pasif":"Hurda")</option> } else { <option value="@s">@(s=="Active"?"Aktif":s=="Passive"?"Pasif":"Hurda")</option> } }</select></div>
-            <div class="ac-field ac-pagesize"><label for="ac-pagesize">Sayfa boyutu</label><select name="PageSize" class="form-control" id="ac-pagesize">@foreach (var size in new[] { 10,20,50,100 }) { if (f.PageSize == size) { <option selected value="@size">@size</option> } else { <option value="@size">@size</option> } }</select></div>
-            <div class="ac-filter-buttons"><button class="btn btn-primary" type="submit"><i class="fas fa-filter mr-1"></i>Filtrele</button><a class="btn btn-outline-secondary" asp-area="Admin" asp-controller="Assets" asp-action="Index" asp-route-picker="@(pickerMode ? "true" : null)">Temizle</a></div>
+            <input type="hidden" name="Page" value="1" />
+            <input type="hidden" name="PageSize" value="@f.PageSize" />
+            @if (!string.IsNullOrWhiteSpace(f.Search)) { <input type="hidden" name="Search" value="@f.Search" /> }
         </form>
-        <div class="ac-list-meta"><strong>Demirbaşlar</strong><span>@Model.FirstRecord–@Model.LastRecord / @Model.TotalCount kayıt</span></div>
-        <div class="table-responsive">
-          <table class="table ac-table mb-0">
-            <thead><tr><th>Kod / Demirbaş</th><th>Kategori / Tür</th><th>Marka / Model</th><th>Sorumlu Organizasyon</th><th>Kullanılan Organizasyon</th><th>Barkod</th><th>Durum</th><th>Kayıt Tarihi</th><th class="text-right">İşlem</th></tr></thead>
-            <tbody>
-            @foreach(var item in Model.Items)
-            {
-                var isActive = item.Status.Equals("Active",StringComparison.OrdinalIgnoreCase);
-                var isPassive = item.Status.Equals("Passive",StringComparison.OrdinalIgnoreCase);
-                var statusText = isActive ? "Aktif" : isPassive ? "Pasif" : item.Status.Equals("Scrap",StringComparison.OrdinalIgnoreCase) ? "Hurda" : item.Status;
-                <tr>
-                    <td><a href="@detailUrl(item.Id)" class="ac-asset-link"><span class="ac-asset-symbol"><i class="fas fa-desktop"></i></span><span><strong>@item.Name</strong><small>Demirbaş #@item.Code</small></span></a></td>
-                    <td><strong>@item.Category</strong><small>@item.Kind</small></td>
-                    <td><strong>@item.Brand</strong><small>@item.Model</small></td>
-                    <td><strong>@item.ResponsibleUnit</strong></td>
-                    <td><strong>@(string.IsNullOrWhiteSpace(item.UsingUnit) ? "Belirtilmedi" : item.UsingUnit)</strong></td>
-                    <td><span class="badge badge-light border px-2 py-2" style="white-space:nowrap;font-size:.82rem">@(string.IsNullOrWhiteSpace(item.Barcode) ? "Barkod yok" : item.Barcode)</span></td>
-                    <td><span class="ac-status @(isActive?"ac-status-success":isPassive?"ac-status-muted":"ac-status-warning")"><i class="fas fa-circle"></i>@statusText</span></td>
-                    <td class="ac-date">@item.CreatedAt.ToString("dd.MM.yyyy")</td>
-                    <td class="text-right">
-                        @if (pickerMode)
+        <div class="table-responsive ac63-table-wrap" aria-busy="false">
+            <table class="table ac-table ac63-table mb-0" id="ac63-table">
+                <thead>
+                    @if (pickerMode)
+                    {
+                        <tr class="ac63-header">
+                            <th>Demirbaş Kodu</th>
+                            <th>Demirbaş Adı</th>
+                            <th>Kategori</th>
+                            <th>Kullanan Birim</th>
+                            <th>Zimmetli Personel</th>
+                            <th>Barkod</th>
+                            <th>Durum</th>
+                            <th class="ac63-action-col">İşlem</th>
+                        </tr>
+                        <tr class="ac63-filters">
+                            <th><input form="ac63-filter-form" class="form-control" type="search" name="Code" value="@f.Code" placeholder="Kod ara" maxlength="100" aria-label="Demirbaş kodunu filtrele" /></th>
+                            <th><input form="ac63-filter-form" class="form-control" type="search" name="AssetName" value="@f.AssetName" placeholder="Ad ara" maxlength="100" aria-label="Demirbaş adını filtrele" /></th>
+                            <th>
+                                <select form="ac63-filter-form" name="CategoryId" class="form-control" aria-label="Kategori filtresi">
+                                    <option value="">Tüm kategoriler</option>
+                                    @foreach(var c in Model.Categories)
+                                    {
+                                        if(f.CategoryId==c.Id) { <option value="@c.Id" selected>@c.Name</option> }
+                                        else { <option value="@c.Id">@c.Name</option> }
+                                    }
+                                </select>
+                            </th>
+                            <th><input form="ac63-filter-form" class="form-control" type="search" name="UsingUnit" value="@f.UsingUnit" placeholder="Birim ara" maxlength="100" aria-label="Kullanan organizasyon filtresi" /></th>
+                            <th><input form="ac63-filter-form" class="form-control" type="search" name="Custodian" value="@f.Custodian" placeholder="Personel ara" maxlength="100" aria-label="Zimmetli personel filtresi" /></th>
+                            <th><input form="ac63-filter-form" class="form-control" type="search" name="Barcode" value="@f.Barcode" placeholder="Barkod ara" maxlength="100" aria-label="Barkod filtresi" /></th>
+                            <th>
+                                <select form="ac63-filter-form" class="form-control" name="Status" aria-label="Durum filtresi">
+                                    <option value="">Tümü</option>
+                                    @foreach(var status in new[]{"Active","Passive","Scrap"})
+                                    {
+                                        if(string.Equals(f.Status,status,StringComparison.OrdinalIgnoreCase))
+                                        { <option value="@status" selected>@(status=="Active"?"Aktif":status=="Passive"?"Pasif":"Hurda")</option> }
+                                        else
+                                        { <option value="@status">@(status=="Active"?"Aktif":status=="Passive"?"Pasif":"Hurda")</option> }
+                                    }
+                                </select>
+                            </th>
+                            <th class="ac63-action-col"><span class="sr-only">Sağdaki Seç butonunu kullanın</span></th>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr class="ac63-header"><th>Demirbaş Kodu</th><th>Demirbaş Adı</th><th>Kategori</th><th>Tür</th><th>Marka</th><th>Model</th><th>Sorumlu Organizasyon</th><th>Kullanan Organizasyon</th><th>Barkod</th><th>Durum</th><th>Kayıt Tarihi</th><th class="ac63-action-col">İşlem</th></tr>
+                        <tr class="ac63-filters">
+                            <th><input form="ac63-filter-form" type="search" name="Code" class="form-control" value="@f.Code" placeholder="Kod ara" maxlength="100" aria-label="Demirbaş kodunu filtrele" /></th>
+                            <th><input form="ac63-filter-form" type="search" name="AssetName" class="form-control" value="@f.AssetName" placeholder="Ad ile ara" maxlength="100" aria-label="Demirbaş adını filtrele" /></th>
+                            <th><select form="ac63-filter-form" name="CategoryId" class="form-control" aria-label="Kategori filtresi"><option value="">Tümü</option>
+                                @foreach(var c in Model.Categories) { if(f.CategoryId==c.Id) { <option value="@c.Id" selected>@c.Name</option> } else { <option value="@c.Id">@c.Name</option> } }
+                                </select></th>
+                            <th><input form="ac63-filter-form" name="Kind" class="form-control" value="@f.Kind" placeholder="Tür ara" maxlength="100" aria-label="Tür filtresi" /></th>
+                            <th><input form="ac63-filter-form" name="Brand" class="form-control" value="@f.Brand" placeholder="Marka ara" maxlength="100" aria-label="Markaya göre filtrele" /></th>
+                            <th><input form="ac63-filter-form" name="Model" class="form-control" value="@f.Model" placeholder="Model ara" maxlength="100" aria-label="Modele göre filtrele" /></th>
+                            <th><input form="ac63-filter-form" name="ResponsibleUnit" class="form-control" value="@f.ResponsibleUnit" placeholder="Sorumlu birim" maxlength="100" aria-label="Sorumlu organizasyon filtresi" /></th>
+                            <th><input form="ac63-filter-form" name="UsingUnit" class="form-control" value="@f.UsingUnit" placeholder="Kullanan birim" maxlength="100" aria-label="Kullanan organizasyon filtresi" /></th>
+                            <th><input form="ac63-filter-form" name="Barcode" class="form-control" value="@f.Barcode" placeholder="Barkod ara" maxlength="100" aria-label="Barkod filtresi" /></th>
+                            <th><select form="ac63-filter-form" name="Status" class="form-control" aria-label="Durum"><option value="">Tümü</option>
+                                @foreach(var s in new[]{"Active","Passive","Scrap"}) { if(string.Equals(f.Status,s,StringComparison.OrdinalIgnoreCase)) { <option value="@s" selected>@(s=="Active"?"Aktif":s=="Passive"?"Pasif":"Hurda")</option> } else { <option value="@s">@(s=="Active"?"Aktif":s=="Passive"?"Pasif":"Hurda")</option> } }
+                                </select></th>
+                            <th><div class="ac63-daterange"><input form="ac63-filter-form" type="date" class="form-control" name="CreatedFrom" value="@(f.CreatedFrom?.ToString("yyyy-MM-dd"))" title="İlk kayıt tarihi" aria-label="İlk kayıt tarihi" /><input form="ac63-filter-form" type="date" class="form-control" name="CreatedTo" value="@(f.CreatedTo?.ToString("yyyy-MM-dd"))" title="Son kayıt tarihi" aria-label="Son kayıt tarihi" /></div></th>
+                            <th class="ac63-action-col"><span class="sr-only">Filtreler otomatik uygulanır</span></th>
+                        </tr>
+                    }
+                </thead>
+                <tbody>
+                @foreach(var item in Model.Items)
+                {
+                    var active=item.Status.Equals("Active",StringComparison.OrdinalIgnoreCase);
+                    var passive=item.Status.Equals("Passive",StringComparison.OrdinalIgnoreCase);
+                    var label=active?"Aktif":passive?"Pasif":item.Status.Equals("Scrap",StringComparison.OrdinalIgnoreCase)?"Hurda":item.Status;
+                    <tr class="ac63-data">
+                        <td><span class="ac63-code">@item.Code</span></td>
+                        <td>
+                            @if(pickerMode) { <strong class="ac63-asset-name">@item.Name</strong> }
+                            else { <a href="@detailUrl(item.Id)" class="ac63-asset-name">@item.Name</a> }
+                        </td>
+                        <td><strong>@item.Category</strong></td>
+                        @if(!pickerMode) { <td>@item.Kind</td><td class="ac64-brand">@item.Brand</td><td class="ac64-model">@item.Model</td><td>@item.ResponsibleUnit</td> }
+                        <td>@(string.IsNullOrWhiteSpace(item.UsingUnit)?"Belirtilmedi":item.UsingUnit)</td>
+                        @if(pickerMode)
                         {
-                            <button type="button" class="btn btn-primary btn-sm js-choose-asset"
-                                    data-id="@item.Id" data-name="@item.Name" data-barcode="@item.Barcode"
-                                    data-unit="@item.UsingUnit" aria-label="@item.Name demirbaşını seç">
-                                <i class="fas fa-check mr-1"></i> Seç
-                            </button>
+                            <td class="ac66-custodian">
+                                @if(string.IsNullOrWhiteSpace(item.CustodianName))
+                                { <span class="ac66-not-assigned">Zimmet yok</span> }
+                                else
+                                { <span class="ac66-custodian-name"><i class="fas fa-user-check" aria-hidden="true"></i> @item.CustodianName</span> }
+                            </td>
                         }
-                        else
-                        {
-                            <a href="@detailUrl(item.Id)" class="btn btn-outline-primary btn-sm ac-detail-link" aria-label="@item.Name detayını görüntüle">Detay <i class="fas fa-arrow-right ml-1"></i></a>
-                        }
-                    </td>
-                </tr>
-            }
-            @if (Model.Items.Count == 0)
-            {<tr><td colspan="9"><div class="ac-empty"><i class="fas fa-search"></i><strong>Kayıt bulunamadı</strong><span>Aramanızı veya filtreleri değiştirerek tekrar deneyin.</span></div></td></tr>}
-            </tbody>
-          </table>
+                        <td><span class="ac63-barcode">@(string.IsNullOrWhiteSpace(item.Barcode)?"—":item.Barcode)</span></td>
+                        <td><span class="ac-status @(active?"ac-status-success":passive?"ac-status-muted":"ac-status-warning")"><i class="fas fa-circle"></i>@label</span></td>
+                        @if(!pickerMode) { <td class="ac-date">@item.CreatedAt.ToString("dd.MM.yyyy")</td> }
+                        <td class="ac63-action-col">
+                            @if(pickerMode) {
+                                <button type="button" class="btn btn-primary btn-sm js-choose-asset" data-id="@item.Id" data-name="@item.Name" data-barcode="@item.Barcode" data-unit="@item.UsingUnit" aria-label="@item.Name demirbaşını seç"><i class="fas fa-check mr-1"></i>Seç</button>
+                            } else {
+                                <a class="btn btn-outline-primary btn-sm ac-detail-link" href="@detailUrl(item.Id)" aria-label="@item.Name detayını görüntüle">Detay <i class="fas fa-arrow-right ml-1"></i></a>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if(Model.Items.Count==0) { <tr><td colspan="@(pickerMode?8:12)"><div class="ac-empty"><i class="fas fa-search"></i><strong>Kayıt bulunamadı</strong><span>Filtreleri değiştirerek tekrar deneyin.</span></div></td></tr> }
+                </tbody>
+            </table>
         </div>
-        @if(Model.TotalPages > 1)
-        {
-            <nav class="ac-pagination" aria-label="Demirbaş listesi sayfaları">
-                <span>Sayfa @f.Page / @Model.TotalPages</span>
-                <div>
-                    <a class="btn btn-outline-secondary btn-sm @(f.Page<=1?"disabled":"")" aria-disabled="@(f.Page<=1?"true":"false")" href="@(f.Page<=1?"#":Url.Action("Index","Assets",new{area="Admin",Search=f.Search,Status=f.Status,CategoryId=f.CategoryId,Page=f.Page-1,PageSize=f.PageSize,picker=pickerMode}))"><i class="fas fa-chevron-left mr-1"></i>Önceki</a>
-                    <a class="btn btn-outline-secondary btn-sm @(f.Page>=Model.TotalPages?"disabled":"")" aria-disabled="@(f.Page>=Model.TotalPages?"true":"false")" href="@(f.Page>=Model.TotalPages?"#":Url.Action("Index","Assets",new{area="Admin",Search=f.Search,Status=f.Status,CategoryId=f.CategoryId,Page=f.Page+1,PageSize=f.PageSize,picker=pickerMode}))">Sonraki<i class="fas fa-chevron-right ml-1"></i></a>
-                </div>
-            </nav>
-        }
+        <div class="ac63-footer">
+            <span>@Model.FirstRecord–@Model.LastRecord / @Model.TotalCount kayıt</span>
+            <div class="ac63-paging">
+                <label for="ac63-pagesize">Sayfa boyutu</label>
+                <select id="ac63-pagesize" class="form-control" aria-label="Sayfa boyutu">
+                    @foreach(var sz in new[]{10,20,50,100}) { if(f.PageSize==sz) { <option selected value="@sz">@sz</option> } else { <option value="@sz">@sz</option> } }
+                </select>
+                <a class="btn btn-sm btn-outline-secondary @(f.Page<=1?"disabled":"")" href="@(f.Page<=1?"#":pageUrl(1))" aria-label="İlk sayfa"><i class="fas fa-angle-double-left"></i></a>
+                <a class="btn btn-sm btn-outline-secondary @(f.Page<=1?"disabled":"")" href="@(f.Page<=1?"#":pageUrl(f.Page-1))" aria-label="Önceki sayfa"><i class="fas fa-angle-left"></i></a>
+                <span class="ac63-page-current">@f.Page</span>
+                <a class="btn btn-sm btn-outline-secondary @(f.Page>=Model.TotalPages?"disabled":"")" href="@(f.Page>=Model.TotalPages?"#":pageUrl(f.Page+1))" aria-label="Sonraki sayfa"><i class="fas fa-angle-right"></i></a>
+                <a class="btn btn-sm btn-outline-secondary @(f.Page>=Model.TotalPages?"disabled":"")" href="@(f.Page>=Model.TotalPages?"#":pageUrl(Model.TotalPages))" aria-label="Son sayfa"><i class="fas fa-angle-double-right"></i></a>
+            </div>
+        </div>
+        @if(!pickerMode) { <div class="ac63-export-note">Excel ve PDF düğmeleri yalnızca ekranda görüntülenen sayfadaki kayıtları aktarır.</div> }
     </div>
 </div>
-
 @if (pickerMode)
 {
     <script>
@@ -96,11 +197,166 @@
             const button = event.target.closest('.js-choose-asset');
             if (!button) return;
             if (window.parent && window.parent !== window) {
-                window.parent.postMessage({
-                    source: 'maintenance-asset-picker-v12',
-                    assetId: Number(button.dataset.id)
-                }, window.location.origin);
+                window.parent.postMessage({source:'maintenance-asset-picker-v12',assetId:Number(button.dataset.id)}, window.location.origin);
             }
         });
     </script>
 }
+<script>
+(function(){
+    'use strict';
+    const form = document.getElementById('ac63-filter-form');
+    const table = document.getElementById('ac63-table');
+    const feedback = document.getElementById('ac65-feedback');
+    const filtersRow = table?.querySelector('thead tr.ac63-filters');
+    const wrapper = table?.closest('.ac63-table-wrap');
+    if (!form || !table || !filtersRow) return;
+
+    let debounceTimer = null;
+    let activeRequest = null;
+    let sequence = 0;
+    let statusTimer = null;
+    const showStatus = (message, isError = false) => {
+        if (!feedback) return;
+        feedback.textContent = message;
+        feedback.classList.toggle('ac65-error', isError);
+    };
+    const dateInputs = () => ({
+        from: filtersRow.querySelector('input[name="CreatedFrom"]'),
+        to: filtersRow.querySelector('input[name="CreatedTo"]')
+    });
+    const dateRangeState = () => {
+        const {from, to} = dateInputs();
+        if (!from || !to || (!from.value && !to.value)) return 'empty';
+        if (!from.value || !to.value) return 'partial';
+        return from.value <= to.value ? 'complete' : 'invalid';
+    };
+    const setLoading = (loading) => {
+        if (wrapper) wrapper.setAttribute('aria-busy', String(loading));
+        table.classList.toggle('ac65-loading', loading);
+    };
+    const queryUrl = () => {
+        const url = new URL(form.action || location.pathname, location.href);
+        const params = new URLSearchParams(new FormData(form));
+        // While the user is choosing the other date, filter other columns normally.
+        if (dateRangeState() !== 'complete') {
+            params.delete('CreatedFrom');
+            params.delete('CreatedTo');
+        }
+        // Paging resets whenever the active filters change.
+        params.set('Page', '1');
+        url.search = params.toString();
+        return url;
+    };
+    async function updateRows(version) {
+        if (version !== sequence) return;
+        const url = queryUrl();
+        const controller = new AbortController();
+        activeRequest = controller;
+        setLoading(true);
+        showStatus('Filtreleniyor…');
+        try {
+            const response = await fetch(url.toString(), {
+                credentials: 'same-origin', signal: controller.signal,
+                headers: {'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest'}
+            });
+            if (version !== sequence) return;
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const html = await response.text();
+            if (version !== sequence) return;
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const nextTable = doc.querySelector('#ac63-table');
+            const nextCount = doc.querySelector('.ac63-count');
+            const nextFooter = doc.querySelector('.ac63-footer');
+            const count = document.querySelector('.ac63-count');
+            const footer = document.querySelector('.ac63-footer');
+            if (!nextTable?.tBodies?.[0] || !nextCount || !nextFooter || !count || !footer) {
+                // Oturum süresi dolduğunda login sayfası dönerse yutmayalım.
+                if (response.redirected && response.url && new URL(response.url).origin === location.origin) {
+                    location.assign(response.url); return;
+                }
+                throw new Error('Beklenen demirbaş listesi bulunamadı.');
+            }
+            table.tBodies[0].replaceWith(nextTable.tBodies[0]);
+            count.replaceWith(nextCount);
+            footer.replaceWith(nextFooter);
+            history.replaceState(history.state, '', url.pathname + url.search);
+            showStatus('Liste güncellendi');
+            window.clearTimeout(statusTimer);
+            statusTimer = window.setTimeout(() => {
+                if (version === sequence) showStatus('');
+            }, 1300);
+        } catch (error) {
+            if (error?.name === 'AbortError' || version !== sequence) return;
+            showStatus('Liste alınamadı. Bağlantıyı kontrol edin ve tekrar deneyin.', true);
+            console.error('Demirbaş otomatik filtreleme hatası:', error);
+        } finally {
+            if (version === sequence) { setLoading(false); activeRequest = null; }
+        }
+    }
+    function schedule(immediate = false, changedDate = false) {
+        sequence += 1;
+        const version = sequence;
+        window.clearTimeout(debounceTimer);
+        window.clearTimeout(statusTimer);
+        if (activeRequest) { activeRequest.abort(); activeRequest = null; }
+        const state = dateRangeState();
+        if (changedDate && state === 'partial') {
+            showStatus('Tarih filtresi için iki tarihi de seçin.');
+            setLoading(false);
+            return;
+        }
+        if (changedDate && state === 'invalid') {
+            showStatus('Başlangıç tarihi bitiş tarihinden sonra olamaz.', true);
+            setLoading(false);
+            return;
+        }
+        showStatus(immediate ? 'Filtreleniyor…' : 'Arama hazırlanıyor…');
+        debounceTimer = window.setTimeout(() => updateRows(version), immediate ? 0 : 500);
+    }
+    filtersRow.addEventListener('input', (event) => {
+        const el = event.target;
+        if (!(el instanceof HTMLInputElement)) return;
+        if (el.type === 'date') return; // Tarihler için change olayı esas alınır.
+        schedule(false);
+    });
+    filtersRow.addEventListener('change', (event) => {
+        const el = event.target;
+        if (el instanceof HTMLSelectElement) schedule(true);
+        else if (el instanceof HTMLInputElement && el.type === 'date') schedule(true, true);
+    });
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        schedule(true);
+    });
+    // Pagination footer gets replaced after every AJAX response; delegate its event.
+    document.addEventListener('change', (event) => {
+        const el = event.target;
+        if (!(el instanceof HTMLSelectElement) || el.id !== 'ac63-pagesize') return;
+        const field = form.querySelector('input[name="PageSize"]');
+        if (field) field.value = el.value;
+        schedule(true);
+    });
+
+    // Existing V63 CSV and print exports are intentionally unchanged.
+    const print = document.getElementById('ac63-print');
+    if(print)print.addEventListener('click',()=>window.print());
+    const csv=document.getElementById('ac63-export-csv');
+    if(csv)csv.addEventListener('click',function(){
+        const table=document.getElementById('ac63-table');
+        if(!table)return;
+        const lines=[];
+        const headers=Array.from(table.querySelectorAll('thead tr.ac63-header th')).slice(0,-1).map(x=>x.innerText.trim());
+        lines.push(headers);
+        table.querySelectorAll('tbody tr.ac63-data').forEach(tr=>{
+            const cells=Array.from(tr.querySelectorAll('td')).slice(0,-1).map(x=>x.innerText.replace(/\s+/g,' ').trim());
+            lines.push(cells);
+        });
+        const q=x=>'"'+String(x).replace(/"/g,'""')+'"';
+        const content='\ufeff'+lines.map(row=>row.map(q).join(';')).join('\r\n');
+        const blob=new Blob([content],{type:'text/csv;charset=utf-8;'});
+        const url=URL.createObjectURL(blob),a=document.createElement('a');
+        a.href=url;a.download='demirbas-listesi.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
+})();
+</script>

@@ -1,0 +1,86 @@
+/* V65 - high contrast compact monitoring table, scoped to Assets list.
+   V63/V64 still supply structure; backend/asset picker workflow unchanged. */
+.ac65-monitor{
+  background:linear-gradient(132deg,#d0e3ff 0%,#b9d9fd 37%,#e4f0ff 77%,#bddafa 100%)!important;
+  color:#092652!important;
+  padding:12px 10px 22px!important;
+}
+.ac65-monitor .ac63-page-title{border-color:#9bbded!important;box-shadow:0 6px 22px rgba(20,58,110,.16)!important}
+.ac65-monitor .ac63-surface{border:1px solid #abc9ef!important;box-shadow:0 10px 28px rgba(8,48,112,.20)!important}
+.ac65-monitor .ac63-count strong{font-size:17px!important;color:#08234f!important}
+.ac65-monitor .ac63-count small{color:#344d70!important;font-size:12px!important}
+.ac65-monitor .ac63-topbar{background:linear-gradient(90deg,#fbfdff,#e7f1ff)!important}
+.ac65-monitor .ac63-table{
+  min-width:1435px!important; width:100%!important;
+  table-layout:fixed!important; color:#09254f!important;
+  font-size:12.5px!important;
+}
+.ac65-monitor .ac63-table thead .ac63-header th{
+  color:#092653!important;background:#bdd7fa!important;
+  font-size:11.8px!important;font-weight:850!important;
+  padding:11px 6px!important;border-bottom:1px solid #86afe6!important;
+}
+.ac65-monitor .ac63-table thead .ac63-filters th{
+  background:#d8e8fd!important;padding:8px 5px!important;
+  border-bottom:2px solid #9fc0ee!important;
+}
+.ac65-monitor .ac63-filters .form-control{
+  min-width:0!important;height:34px!important;min-height:34px!important;
+  font-size:11.8px!important;font-weight:650!important;
+  color:#0b2b5b!important;border:1px solid #9ebde8!important;
+  border-radius:7px!important;background:#fff!important;
+  padding:5px 7px!important;
+}
+.ac65-monitor .ac63-filters .form-control::placeholder{color:#506b91!important;opacity:1!important}
+.ac65-monitor .ac63-filters .form-control:focus{border-color:#1c63d6!important;box-shadow:0 0 0 2px rgba(35,107,222,.14)!important}
+.ac65-monitor .ac63-data td{
+  font-size:12.3px!important;font-weight:550!important;color:#0b2b59!important;
+  padding:10px 6px!important;line-height:1.42!important;
+  border-top:1px solid #d6e3f5!important;overflow-wrap:break-word;
+}
+.ac65-monitor .ac63-data:nth-child(odd){background:#fff!important}
+.ac65-monitor .ac63-data:nth-child(even){background:#e8f2ff!important}
+.ac65-monitor .ac63-data:hover{background:#d5e8ff!important}
+.ac65-monitor .ac63-data td strong,.ac65-monitor .ac63-asset-name{
+  font-size:12.4px!important;font-weight:800!important;color:#082653!important;
+}
+.ac65-monitor .ac64-brand,.ac65-monitor .ac64-model{font-size:12.3px!important;color:#0a2b5d!important;font-weight:700!important}
+.ac65-monitor .ac63-code{
+  display:inline-block!important;max-width:100%!important;
+  font-size:11.5px!important;font-weight:850!important;
+  background:#e5f0ff!important;color:#0b52c4!important;
+  border:1px solid #b0ccf5!important;border-radius:6px!important;
+  padding:4px 5px!important;white-space:normal!important;overflow-wrap:anywhere;
+}
+.ac65-monitor .ac63-barcode{color:#092958!important;font-weight:750!important;font-size:12px!important;background:#f0f5ff!important;border-color:#c3d5ee!important}
+.ac65-monitor .ac-date{font-size:12px!important;font-weight:700!important;color:#142e57!important}
+.ac65-monitor .ac63-data .ac-status{font-size:11.5px!important;font-weight:800!important}
+.ac65-monitor .ac63-data .ac-detail-link{font-size:11.7px!important;font-weight:800!important}
+/* V64 widths had !important and made short numeric codes take too much space.
+   Widths in pixels guarantee a compact code without squeezing long unit names. */
+.ac65-monitor .ac63-table th:nth-child(1),.ac65-monitor .ac63-table td:nth-child(1){width:75px!important;min-width:75px!important}
+.ac65-monitor .ac63-table th:nth-child(2),.ac65-monitor .ac63-table td:nth-child(2){width:160px!important;min-width:145px!important}
+.ac65-monitor .ac63-table th:nth-child(3),.ac65-monitor .ac63-table td:nth-child(3){width:89px!important;min-width:86px!important}
+.ac65-monitor .ac63-table th:nth-child(4),.ac65-monitor .ac63-table td:nth-child(4){width:126px!important;min-width:120px!important}
+.ac65-monitor .ac63-table th:nth-child(5),.ac65-monitor .ac63-table td:nth-child(5){width:95px!important;min-width:90px!important}
+.ac65-monitor .ac63-table th:nth-child(6),.ac65-monitor .ac63-table td:nth-child(6){width:103px!important;min-width:98px!important}
+.ac65-monitor .ac63-table th:nth-child(7),.ac65-monitor .ac63-table td:nth-child(7){width:199px!important;min-width:185px!important}
+.ac65-monitor .ac63-table th:nth-child(8),.ac65-monitor .ac63-table td:nth-child(8){width:197px!important;min-width:185px!important}
+.ac65-monitor .ac63-table th:nth-child(9),.ac65-monitor .ac63-table td:nth-child(9){width:99px!important;min-width:95px!important}
+.ac65-monitor .ac63-table th:nth-child(10),.ac65-monitor .ac63-table td:nth-child(10){width:80px!important;min-width:77px!important}
+.ac65-monitor .ac63-table th:nth-child(11),.ac65-monitor .ac63-table td:nth-child(11){width:126px!important;min-width:124px!important}
+.ac65-monitor .ac63-table th:nth-child(12),.ac65-monitor .ac63-table td:nth-child(12){width:83px!important;min-width:82px!important}
+.ac65-monitor .ac63-daterange{min-width:0!important;gap:4px!important}
+.ac65-monitor .ac63-daterange .form-control{padding:3px 5px!important;font-size:10.8px!important}
+.ac65-monitor .ac63-footer{color:#26466d!important;background:#eef6ff!important;font-size:12.5px!important}
+.ac65-monitor .ac63-paging label{color:#274770!important;font-weight:700!important;font-size:11.5px!important}
+.ac65-feedback{min-height:20px;color:#174f9e;font-weight:750;font-size:12px;flex:1;text-align:right}
+.ac65-feedback.ac65-error{color:#b42330}
+.ac65-loading tbody{opacity:.46;transition:opacity .15s ease}
+.ac65-monitor .ac63-action-col{min-width:82px!important}
+/* Picker mode shares the automatic filtering, but keeps its own smaller grid. */
+.ac65-picker .ac65-feedback{font-size:11px;flex:0 1 auto}
+.ac65-picker .ac63-filters .form-control{color:#122f60!important;font-size:11px!important}
+.ac65-picker .ac63-filters .form-control::placeholder{color:#59749b!important}
+@media(max-width:1100px){.ac65-monitor .ac63-table{min-width:1435px!important}}
+@media print{.ac65-monitor{background:white!important}.ac65-feedback{display:none!important}.ac65-monitor .ac63-table{min-width:0!important;width:100%!important;table-layout:auto!important}.ac65-monitor .ac63-data td{font-size:9px!important;padding:4px 3px!important}}

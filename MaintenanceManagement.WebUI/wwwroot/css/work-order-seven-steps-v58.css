@@ -1,0 +1,27 @@
+/* V58 - Yalnızca İş Emri Oluştur / 7 adımın tek satırda görünmesi.
+   Özgün stili değiştirmeden, eski #wrp-create (6 sütun) kuralını ezer. */
+#wrp-create .wrp-steps {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0;
+    align-items: start;
+}
+#wrp-create .wrp-steps .wrp-step {
+    min-width: 0;
+    padding: 0 3px;
+}
+#wrp-create .wrp-steps .wrp-step > span:last-child {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+/* Dar ekranlarda satır atlamak yerine yatay kaydırma kullanılır. */
+@media (max-width: 900px) {
+    #wrp-create .wrp-steps {
+        grid-template-columns: repeat(7, minmax(108px, 1fr));
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+}

@@ -17,8 +17,11 @@
     var json = JsonSerializer.Serialize(wizardData, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
 }
 @section Styles {
+    <link rel="stylesheet" href="~/css/wrp-cancel-v57.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/work-order-create-portal.css" asp-append-version="true" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="~/css/warehouse-neighborhood-focus-v53.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/work-order-seven-steps-v58.css" asp-append-version="true" />
 }
 <div class="wrp container-fluid py-3" id="wrp-create">
     <div class="wrp-hero"><span class="wrp-hero-icon"><i class="fas fa-paper-plane"></i></span>
@@ -106,16 +109,16 @@
                 <div id="wrp-location-controls">
                 <hr />
                 <h5>Konum seçimi <small class="text-muted">(isteğe bağlı)</small></h5>
-                <p class="wrp-muted">Harita başlangıçta işaretçisiz açılır. Kayıtlı konumları görüntüleyebilir veya haritadan istediğiniz noktayı seçebilirsiniz.</p>
-                <div class="wrp-address-tools" aria-label="Kocaeli ilçe mahalle harita araması">
+                <p class="wrp-muted">Harita başlangıçta kayıtlı konum işaretçileri gösterilmeden açılır. İsterseniz Kayıtlı Kurum Konumları seçeneğine tıklayarak işaretçileri görüntüleyebilirsiniz.</p>
+                <div class="wrp-address-tools" aria-label="Kocaeli ilçe ve mahalle seçimi">
                     <div class="wrp-field"><label for="wrp-province">İl</label><select class="form-control" id="wrp-province"><option value="41" selected>Kocaeli</option></select></div>
                     <div class="wrp-field"><label for="wrp-district">İlçe</label><select class="form-control" id="wrp-district"><option value="">İlçe seçiniz</option></select></div>
                     <div class="wrp-field"><label for="wrp-neighborhood">Mahalle</label><select class="form-control" id="wrp-neighborhood" disabled><option value="">Önce ilçe seçiniz</option></select></div>
-                    <button type="button" id="wrp-address-find" class="btn btn-primary"><i class="fas fa-search-location mr-1"></i> Haritada Bul</button>
+                    
                 </div>
                 <p class="wrp-address-help" id="wrp-address-help" role="status" aria-live="polite">İl Kocaeli seçilidir. İlçe ve mahalle verileri yüklendiğinde listelenecektir.</p>
                 <div class="mb-3" role="group" aria-label="Konum seçim şekli">
-                    <button type="button" class="btn btn-outline-primary wrp-mode" data-mode="registered"><i class="fas fa-map-marker-alt mr-1"></i> Kayıtlı Yerleri Göster</button>
+                    <button type="button" class="btn btn-outline-primary wrp-mode" data-mode="registered"><i class="fas fa-map-marker-alt mr-1"></i> Kayıtlı Kurum Konumları</button>
                     <button type="button" class="btn btn-outline-primary wrp-mode" data-mode="free"><i class="fas fa-crosshairs mr-1"></i> Haritadan Nokta Seç</button>
                     <button type="button" class="btn btn-link" id="wrp-clear-location">Konumu Temizle</button>
                 </div>
@@ -127,11 +130,11 @@
                         <button type="button" class="btn btn-light btn-sm" id="wrp-map-show-locations"><i class="fas fa-map-marked-alt mr-1"></i> Kayıtlı Noktalar</button>
                     </div>
                 </div>
-                <div id="wrp-map-status" class="wrp-map-status mb-3" role="status" aria-live="polite">Konum seçilmedi. Kayıtlı yerleri açabilir veya serbest nokta seçimine geçebilirsiniz.</div>
+                <div id="wrp-map-status" class="wrp-map-status mb-3" role="status" aria-live="polite">Kayıtlı kurum konumları gizli. Görüntülemek için Kayıtlı Kurum Konumları seçeneğine tıklayın.</div>
                 <div id="wrp-registered-fields">
-                    <button type="button" class="btn btn-outline-primary mb-3" id="wrp-registered-toggle" aria-expanded="false"><i class="fas fa-map-pin mr-1"></i> Kayıtlı Şube / Kat / Oda Seç</button>
+                    <button type="button" class="btn btn-outline-primary mb-3" id="wrp-registered-toggle" aria-expanded="false"><i class="fas fa-map-pin mr-1"></i> Kurum Konumu Seç</button>
                     <div id="wrp-registered-panel" class="d-none mb-3">
-                        <label for="wrp-location">Kayıtlı Yer / Şube</label>
+                        <label for="wrp-location">Kayıtlı Kurum Konumu</label>
                         <select name="SiteLocationId" id="wrp-location" class="form-control"><option value="">Konum seçmeden devam et</option></select>
                         <div class="wrp-note mt-2">Mevcut SiteLocation kayıtları gösterilir. Demirbaş Yeri Tanıtımı'ndaki kat ve oda hiyerarşisi ayrı tablolarla tutuluyorsa bu alanların veri eşleştirmesi gereklidir.</div>
                     </div>
@@ -184,13 +187,28 @@
                 <div class="wrp-preview-info"><i class="fas fa-info-circle"></i> Oluşturduktan sonra iş emrini İş Emri İzleme ekranından takip edebilirsiniz.</div>
             </section>
             <div class="wrp-actions"><button type="button" class="btn btn-outline-primary" id="wrp-back"><i class="fas fa-arrow-left mr-1"></i> Geri</button>
-                <div class="ml-auto d-flex flex-wrap" style="gap:.5rem"><button type="button" class="btn btn-outline-primary" id="wrp-preview-jump"><i class="fas fa-eye mr-1"></i> Ön İzleme</button><button type="button" class="btn btn-primary" id="wrp-next">İleri <i class="fas fa-arrow-right ml-1"></i></button>
+                <div class="ml-auto d-flex flex-wrap" style="gap:.5rem"><button type="button" class="btn btn-outline-danger" id="wrp-cancel" data-return-url="@Url.Action("Index", "WorkOrderV20", new { area = "Admin" })"><i class="fas fa-times-circle mr-1"></i> Vazgeç</button><button type="button" class="btn btn-primary" id="wrp-next">İleri <i class="fas fa-arrow-right ml-1"></i></button>
                 <button type="submit" class="btn btn-primary d-none" id="wrp-save"><i class="fas fa-paper-plane mr-1"></i> İş Emrini Oluştur</button></div></div>
         </form>
+
+<!-- V57: İsteğe bağlı vazgeçme onayı. İş akışı ve ön izleme adımı değiştirilmez. -->
+<dialog id="wrp-cancel-dialog" class="wrp-cancel-dialog" aria-labelledby="wrp-cancel-title" aria-describedby="wrp-cancel-description">
+    <div class="wrp-cancel-dialog-inner">
+        <div class="wrp-cancel-icon"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i></div>
+        <h4 id="wrp-cancel-title">İşlemden vazgeçmek istiyor musunuz?</h4>
+        <p id="wrp-cancel-description">Kaydedilmemiş bilgiler ve seçilen dosyalar silinecek. Bu işlem geri alınamaz.</p>
+        <div class="wrp-cancel-actions">
+            <button type="button" id="wrp-cancel-continue" class="btn btn-outline-primary"><i class="fas fa-arrow-left mr-1"></i> Düzenlemeye Devam Et</button>
+            <button type="button" id="wrp-cancel-confirm" class="btn btn-danger"><i class="fas fa-times mr-1"></i> Evet, Vazgeç</button>
+        </div>
+    </div>
+</dialog>
+
     </div><aside class="col-xl-3"><div class="wrp-summary"><h5><i class="fas fa-clipboard-check"></i> İş Emri Özeti</h5><p class="wrp-summary-lead">İş emrinin kayıt öncesi özetini aşağıda görebilirsiniz.</p><div class="wrp-progress-summary"><span>Tamamlanma Durumu</span><strong id="wrp-progress-percent">%0</strong></div><div class="wrp-progress-track"><div id="wrp-progress-fill"></div></div><dl id="wrp-summary"></dl><hr/><small>İş emrini oluşturan kullanıcı ve organizasyon oturumdan alınır. Konum ve demirbaş isteğe bağlıdır.</small></div></aside></div>
 </div>
 <script id="wrp-data" type="application/json">@Html.Raw(json.Replace("<", "\\u003C"))</script>
 @section Scripts {
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="~/js/asset-region.js" asp-append-version="true"></script>
     <script src="~/js/work-order-create-portal.js" asp-append-version="true"></script>
 }
