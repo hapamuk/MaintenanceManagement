@@ -1,9 +1,14 @@
 @model MaintenanceManagement.Application.DTOs.AssetWizard.AssetDetailPageVm
+@using MaintenanceManagement.Application.DTOs.PlannedMaintenanceModule
 @using Microsoft.Extensions.Configuration
 @inject IConfiguration Configuration
 @{
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
     ViewData["Title"] = "Demirbaş Detayı";
+    var pmHistory = ViewBag.MaintenanceHistory as MaintenanceHistoryPage ?? new MaintenanceHistoryPage();
+    string PmDate(DateTime d) => TimeZoneInfo.ConvertTimeFromUtc(
+        DateTime.SpecifyKind(d, DateTimeKind.Utc),
+        TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul")).ToString("dd.MM.yyyy");
     var status = Model.Status ?? "";
     var active = status.Equals("Active", StringComparison.OrdinalIgnoreCase) || status.Equals("Aktif", StringComparison.OrdinalIgnoreCase);
     var passive = status.Equals("Passive", StringComparison.OrdinalIgnoreCase) || status.Equals("Pasif", StringComparison.OrdinalIgnoreCase);
@@ -153,6 +158,12 @@
         <div class="adv-stat adv-stat-blue"><i class="fas fa-wrench"></i><span>İş Emri Sayısı<strong>@Model.WorkOrders.Count</strong></span></div>
         <div class="adv-stat adv-stat-green"><i class="fas fa-user"></i><span>Zimmet Kaydı<strong>@Model.Assignments.Count <small>(@Model.Assignments.Count(x => x.IsCurrent) Aktif)</small></strong></span></div>
         <div class="adv-stat adv-stat-purple"><i class="fas fa-exchange-alt"></i><span>Hareket Kaydı<strong>@Model.History.Count</strong></span></div>
+        <div class="adv-stat adv-stat-teal" title="Onaylanarak tamamlanmış planlı bakımlar ve aktif planlar">
+            <i class="fas fa-calendar-check" aria-hidden="true"></i>
+            <span>Bakım Geçmişi<strong>@pmHistory.CompletedCount <small>tamamlanan</small></strong>
+                <small>@pmHistory.ActivePlanCount aktif bakım planı</small>
+            </span>
+        </div>
         <div class="adv-stat adv-stat-yellow"><i class="far fa-calendar-alt"></i><span>Kayıt Tarihi<strong class="adv-date">@Model.CreatedAt.ToString("dd.MM.yyyy")</strong></span></div>
     </section>
     <section class="adv-tabs-shell" id="ac-detail-tabs">
@@ -160,6 +171,10 @@
             <button type="button" role="tab" data-tab="info" id="adv-tab-info" aria-controls="adv-pane-info" aria-selected="true" class="active"><i class="far fa-file-alt"></i>Genel Bilgiler</button>
             <button type="button" role="tab" data-tab="assignments" id="adv-tab-assignments" aria-controls="adv-pane-assignments" aria-selected="false" tabindex="-1"><i class="far fa-user"></i>Zimmet Geçmişi</button>
             <button type="button" role="tab" data-tab="orders" id="adv-tab-orders" aria-controls="adv-pane-orders" aria-selected="false" tabindex="-1"><i class="fas fa-wrench"></i>İş Emri Geçmişi</button>
+            <button type="button" role="tab" data-tab="maintenance" id="adv-tab-maintenance"
+                    aria-controls="adv-pane-maintenance" aria-selected="false" tabindex="-1">
+                <i class="fas fa-calendar-check"></i> Bakım Geçmişi
+            </button>
             <button type="button" role="tab" data-tab="history" id="adv-tab-history" aria-controls="adv-pane-history" aria-selected="false" tabindex="-1"><i class="far fa-clock"></i>Hareket Geçmişi</button>
         </div>
         <section class="adv-pane" data-pane="info" role="tabpanel" id="adv-pane-info" aria-labelledby="adv-tab-info">
@@ -197,6 +212,45 @@
                 @foreach(var o in Model.WorkOrders.OrderByDescending(x => x.Date)) { <tr><td>@o.Date.ToString("dd.MM.yyyy HH:mm")</td><td>@o.Reference</td><td>@o.Description</td></tr> }
                 @if(Model.WorkOrders.Count == 0) { <tr><td colspan="3" class="text-center py-4">İş emri kaydı bulunamadı.</td></tr> }
             </tbody></table></div>
+        </section>
+        <section class="adv-pane" data-pane="maintenance" role="tabpanel"
+                 id="adv-pane-maintenance" aria-labelledby="adv-tab-maintenance" hidden>
+            <h3 class="adv-pane-title"><i class="fas fa-calendar-check"></i> Bakım Geçmişi</h3>
+            <p class="text-muted">Bu demirbaşa bağlı periyodik planlar ve tamamlanıp onaylanan bakım iş emirleri.</p>
+            <h5 class="font-weight-bold mt-4 mb-3 text-primary">Tanımlı Bakım Planları</h5>
+            <div class="table-responsive"><table class="table adv-table">
+                <thead><tr><th>Bakım Türü</th><th>Periyot</th><th>Son Bakım</th><th>Sonraki Bakım</th><th>Durum</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var p in pmHistory.Plans)
+                {
+                    <tr>
+                        <td>@p.SubType<div class="small text-muted">@p.WorkUnit</div></td>
+                        <td>@p.PeriodCount @(p.PeriodUnit == "Month" ? "Ay" : p.PeriodUnit == "Year" ? "Yıl" : "Gün")</td>
+                        <td>@(p.LastMaintenanceDate.HasValue ? PmDate(p.LastMaintenanceDate.Value) : "Henüz yapılmadı")</td>
+                        <td>@PmDate(p.NextMaintenanceDate)</td>
+                        <td><span class="badge @(p.IsActive ? "badge-success" : "badge-secondary")">@(p.IsActive ? "Aktif" : "Pasif")</span></td>
+                        <td><a class="btn btn-sm btn-outline-primary" asp-area="Admin" asp-controller="PlannedMaintenance"
+                               asp-action="Index" asp-route-Search="@Model.Code">Planları Gör</a></td>
+                    </tr>
+                }
+                @if (pmHistory.Plans.Count == 0)
+                { <tr><td colspan="6" class="text-center py-4 text-muted">Bakım planı tanımlanmamış.</td></tr> }
+                </tbody></table></div>
+            <h5 class="font-weight-bold mt-4 mb-3 text-primary">Gerçekleşmiş Bakımlar</h5>
+            <div class="table-responsive"><table class="table adv-table">
+                <thead><tr><th>Tamamlanma</th><th>Bakım Türü</th><th>Görevli Birim</th><th>Onaylayan</th><th>İş Emri</th></tr></thead>
+                <tbody>
+                @foreach (var item in pmHistory.Completed)
+                {
+                    <tr>
+                        <td>@PmDate(item.CompletedAt)</td><td>@item.SubType</td><td>@item.WorkUnit</td><td>@item.ApprovedBy</td>
+                        <td><a asp-area="Admin" asp-controller="WorkOrderV20" asp-action="Details"
+                               asp-route-id="@item.WorkOrderId">@item.WorkOrderNumber</a></td>
+                    </tr>
+                }
+                @if (pmHistory.Completed.Count == 0)
+                { <tr><td colspan="5" class="text-center py-4 text-muted">Tamamlanmış planlı bakım bulunamadı.</td></tr> }
+                </tbody></table></div>
         </section>
         <section class="adv-pane" data-pane="history" role="tabpanel" id="adv-pane-history" aria-labelledby="adv-tab-history" hidden>
             <div class="adv-history-header">

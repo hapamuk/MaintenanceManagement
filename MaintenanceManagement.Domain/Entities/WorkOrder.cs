@@ -1,4 +1,4 @@
-﻿using MaintenanceManagement.Domain.Enums;
+using MaintenanceManagement.Domain.Enums;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -37,9 +37,8 @@ namespace MaintenanceManagement.Domain.Entities
         [Display(Name = "Sorumlu Organizasyon")]
         public int ResponsibleUnitId { get; set; }
 
-        [Required]
-        [Display(Name = "Görevli Takım")]
-        public int TeamId { get; set; }
+        [Display(Name = "Görevli Takım (Atama sonrası)")]
+        public int? TeamId { get; set; }
 
         [Required]
         [Display(Name = "İş Alt Türü")]
@@ -90,7 +89,7 @@ namespace MaintenanceManagement.Domain.Entities
 
         public Unit ResponsibleUnit { get; set; } = null!;
 
-        public Team Team { get; set; } = null!;
+        public Team? Team { get; set; }
 
         public WorkSubType WorkSubType { get; set; } = null!;
 

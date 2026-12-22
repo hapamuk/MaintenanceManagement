@@ -201,6 +201,57 @@
             </div>
         </div>
     </div>
+    @if(Model.PlannedMaintenanceId.HasValue)
+    {
+      <div class="alert alert-primary my-3"><i class="fas fa-calendar-check mr-2"></i>
+        <strong>Otomatik Planlı Bakım İş Emri</strong> — Plan #@Model.PlannedMaintenanceId
+        @if(!string.IsNullOrWhiteSpace(Model.AssetName)) { <span> · Demirbaş: @Model.AssetName</span> }
+        <span> · Hedef birim: @Model.UnitName</span>
+      </div>
+    }
+    @if(ViewBag.AssignmentTeams is IReadOnlyList<MaintenanceManagement.Application.DTOs.WorkOrderManagement.WorkOrderCreateV20Option> teams && teams.Count > 0)
+    {
+      <section class="panel mb-3">
+        <div class="panel-title"><i class="fas fa-users mr-2"></i>Birim Havuzundaki İş Emrini Ata</div>
+        <div class="panel-body">
+          <p class="text-muted">İş emri ilgili birime düşmüştür. Takım ve personel atandığında mevcut iş akışında başlatılabilir.</p>
+          <form asp-area="Admin" asp-controller="WorkOrderV20" asp-action="AssignPlanned" method="post" id="wo-pm-assign">
+            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" />
+            <div class="row"><div class="col-md-5 form-group"><label for="wo-pm-team">Takım</label>
+              <select class="form-control" id="wo-pm-team" name="teamId" required>
+                <option value="">Takım seçiniz</option>
+                @foreach(var team in teams){<option value="@team.Id">@team.Name</option>}
+              </select></div>
+              <div class="col-md-7 form-group"><label for="wo-pm-personnel">Takım Personeli</label>
+                <div id="wo-pm-personnel" class="border rounded p-2" style="min-height:44px">Önce takım seçiniz.</div>
+              </div></div>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-user-check mr-1"></i> Takıma ve Personele Ata</button>
+          </form>
+        </div>
+      </section>
+      <script>
+      document.addEventListener('DOMContentLoaded', function(){
+        const team=document.getElementById('wo-pm-team'), people=document.getElementById('wo-pm-personnel');
+        team.addEventListener('change',async function(){
+          people.textContent='Yükleniyor...';if(!team.value){people.textContent='Önce takım seçiniz.';return;}
+          try{
+            const response=await fetch('@Url.Action("TeamMembers","WorkOrderV20",new {area="Admin"})'+'?teamId='+encodeURIComponent(team.value),{credentials:'same-origin'});
+            if(!response.ok)throw Error('Personel listesi alınamadı.');
+            const members=await response.json();people.replaceChildren();
+            for(const member of members){
+              const label=document.createElement('label');label.className='d-block mb-1';
+              const cb=document.createElement('input');cb.type='checkbox';cb.name='assignedUserIds';cb.value=member.userId;
+              label.append(cb,document.createTextNode(' '+member.name));people.append(label);
+            }
+            if(!members.length)people.textContent='Bu takımda aktif personel yok.';
+          }catch(e){people.textContent=e.message;}
+        });
+        document.getElementById('wo-pm-assign').addEventListener('submit',e=>{
+          if(!people.querySelector('input[type="checkbox"]:checked')){e.preventDefault();alert('En az bir personel seçmelisiniz.');}
+        });
+      });
+      </script>
+    }
     <details class="wo36-info" id="wo36InfoPanel">
         <summary aria-label="İş emri bilgilerinin ayrıntılarını aç veya kapat">
             <span class="d-flex align-items-center" style="gap:11px">

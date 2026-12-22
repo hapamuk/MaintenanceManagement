@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -32,6 +32,16 @@ namespace MaintenanceManagement.Domain.Entities
         [Range(1, 3650)]
         [Display(Name = "Bakım Periyodu (Gün)")]
         public int PeriodDays { get; set; }
+
+        // Gün/Ay/Yıl seçimini gerçek takvim hesabıyla korur.
+        [Range(1, 3650)]
+        public int PeriodCount { get; set; } = 1;
+
+        [Required, StringLength(8)]
+        public string PeriodUnit { get; set; } = "Day";
+
+        // Henüz bakım gerçekleşmemişse dönem hesabının referans tarihi.
+        public DateTime AnchorDate { get; set; } = DateTime.UtcNow;
 
         [Display(Name = "Son Bakım Tarihi")]
         public DateTime? LastMaintenanceDate { get; set; }

@@ -394,7 +394,22 @@ public sealed class WorkOrderExecutionService : IWorkOrderExecutionService
         order.Status=next;
         var now=DateTime.UtcNow;
         if(next==WorkStatusEnum.PendingApproval)order.SubmittedForApprovalAt=now;
-        if(next==WorkStatusEnum.Completed){order.CompletedAt=now;order.ApprovedByUserId=actor;}
+        if(next==WorkStatusEnum.Completed)
+        {
+            order.CompletedAt=now;order.ApprovedByUserId=actor;
+            if (order.PlannedMaintenanceId.HasValue)
+            {
+                var plan = await _db.PlannedMaintenances.SingleOrDefaultAsync(
+                    x => x.Id == order.PlannedMaintenanceId.Value, ct);
+                if (plan != null && (!plan.LastMaintenanceDate.HasValue || plan.LastMaintenanceDate < now))
+                {
+                    plan.LastMaintenanceDate = now;
+                    plan.NextMaintenanceDate = MaintenanceManagement.Domain.Services.PlannedMaintenanceCalendar.Next(
+                        now, plan.PeriodCount, plan.PeriodUnit);
+                    plan.UpdatedAt = now;
+                }
+            }
+        }
         if(next==WorkStatusEnum.InProgress)order.SubmittedForApprovalAt=null;
         _db.WorkOrderStatusHistories.Add(new WorkOrderStatusHistory{
             WorkOrderId=order.Id,PreviousStatus=previous,NewStatus=next,

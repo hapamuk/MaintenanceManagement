@@ -17,10 +17,13 @@ namespace MaintenanceManagement.WebUI.Areas.Admin.Controllers
     {
         private readonly IAssetWizardService _service;
         private readonly IAssetDefinitionService _definitions;
-        public AssetWizardController(IAssetWizardService service, IAssetDefinitionService definitions)
+        private readonly IPlannedMaintenanceModuleService _maintenance;
+        public AssetWizardController(IAssetWizardService service, IAssetDefinitionService definitions,
+            IPlannedMaintenanceModuleService maintenance)
         {
             _service = service;
             _definitions = definitions;
+            _maintenance = maintenance;
         }
         private int CurrentUserId => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int id) ? id : 0;
 
@@ -179,7 +182,9 @@ namespace MaintenanceManagement.WebUI.Areas.Admin.Controllers
         public async Task<IActionResult> Details(int id, CancellationToken ct = default)
         {
             var result = await _service.GetDetailAsync(id, ct);
-            return result is null ? NotFound() : View(result);
+            if (result is null) return NotFound();
+            ViewBag.MaintenanceHistory = await _maintenance.HistoryAsync(id, ct);
+            return View(result);
         }
     }
 }

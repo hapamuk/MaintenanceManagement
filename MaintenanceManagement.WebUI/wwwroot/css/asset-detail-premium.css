@@ -60,3 +60,28 @@ body:has(#assetDetailPage) .topbar{background:rgba(241,248,255,.85)!important;ba
 @media(max-width:1050px){#assetDetailPage .adv-hero{flex-direction:column}#assetDetailPage .adv-placeholder{min-height:90px;width:100%}#assetDetailPage .adv-placeholder i{font-size:48px}#assetDetailPage .adv-stat-shell{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:660px){#assetDetailPage.adv-page{padding-left:8px;padding-right:8px}#assetDetailPage .adv-titleline h1{font-size:22px}#assetDetailPage .adv-hero{padding:14px}#assetDetailPage .adv-heading h2{font-size:18px}#assetDetailPage .adv-hero-grid{grid-template-columns:1fr}#assetDetailPage .adv-organization-grid{grid-template-columns:1fr}#assetDetailPage .adv-stat-shell{gap:3px}#assetDetailPage .adv-stat{padding:10px;min-height:90px;gap:10px}#assetDetailPage .adv-stat>i{font-size:24px}#assetDetailPage .adv-stat strong{font-size:17px}#assetDetailPage .adv-pane{padding:15px 10px}#assetDetailPage .adv-info-grid{grid-template-columns:1fr}#assetDetailPage .adv-tabs button{min-width:145px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){#assetDetailPage *,#assetDetailPage *:before,#assetDetailPage *:after{transition:none!important;animation:none!important}}
+
+
+/* Planlı bakım: beşinci özet kartı. Diğer demirbaş sayfalarının görünümünü değiştirmez. */
+#assetDetailPage .adv-stat-shell {grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+#assetDetailPage .adv-stat {padding:13px 14px;gap:12px;min-width:0}
+#assetDetailPage .adv-stat>i {font-size:29px;flex:0 0 30px}
+#assetDetailPage .adv-stat>span {min-width:0;overflow-wrap:anywhere}
+#assetDetailPage .adv-stat-teal {background:linear-gradient(120deg,#e9fff9,#baf3e5)}
+#assetDetailPage .adv-stat-teal>i {color:#079b81}
+#assetDetailPage .adv-stat-teal strong {color:#095f53}
+#assetDetailPage .adv-stat-teal small {color:#087965;font-weight:750}
+#assetDetailPage .adv-stat-teal>span>small {display:block;margin-top:5px;font-size:11px}
+@media(max-width:1450px) {
+    #assetDetailPage .adv-stat-shell {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:900px) {
+    #assetDetailPage .adv-stat-shell {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:480px) {
+    #assetDetailPage .adv-stat-shell {grid-template-columns:1fr 1fr;gap:6px}
+    #assetDetailPage .adv-stat {padding:10px 9px;gap:7px}
+    #assetDetailPage .adv-stat>i {font-size:21px;flex-basis:23px}
+    #assetDetailPage .adv-stat strong {font-size:17px}
+    #assetDetailPage .adv-stat .adv-date {font-size:13px}
+}

@@ -38,6 +38,8 @@ public sealed class WorkOrderCreateV20Command {
  public decimal? Longitude { get; set; }
 }
 public sealed class WorkOrderMonitorV20Filter {
+ public int Page { get; set; } = 1;
+ public bool HasNext { get; set; }
  public string Scope { get; set; } = "assigned"; // assigned | unit | children | created
  public string? Search { get; set; }
  public string? Status { get; set; }
@@ -64,6 +66,9 @@ public sealed class WorkOrderSummaryRow
     public DateTime CreatedAt { get; set; }
     public string Personnel { get; set; } = "";
  public bool HasAssignment { get; set; }
+ public bool IsPlannedMaintenance { get; set; }
+ public string? AssetName { get; set; }
+ public string? AssetBarcode { get; set; }
 }
 
 // V21: Tek merkezî iş emri detay görünümü.
@@ -93,6 +98,7 @@ public sealed class WorkOrderV21Detail
  public bool HasAssignment { get; set; }
  public bool CanStart { get; set; }
  public bool CanManage { get; set; }
+ public int? PlannedMaintenanceId { get; set; }
  public int? WorkRequestId { get; set; }
  public string? WorkRequestNumber { get; set; }
  public List<WorkOrderV21TimelineRow> Timeline { get; set; } = new();

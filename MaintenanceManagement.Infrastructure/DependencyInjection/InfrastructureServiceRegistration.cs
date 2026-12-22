@@ -261,6 +261,9 @@ WorkOrderWorkflowService>();
             services.AddScoped<IWorkOrderNumberService, WorkOrderNumberService>();
             services.AddScoped<IWorkOrderV20Service, WorkOrderV20Service>();
             services.AddScoped<IWorkOrderExecutionService, WorkOrderExecutionService>();
+            // Planlı Bakım Yönetimi
+            services.AddScoped<IPlannedMaintenanceModuleService, PlannedMaintenanceModuleService>();
+
 
             return services;
 

@@ -1,0 +1,215 @@
+@model MaintenanceManagement.Application.DTOs.PlannedMaintenanceModule.MaintenanceCreatePage
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Planlı Bakım Oluştur";
+    var input = Model.Input;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/planned-maintenance.css" asp-append-version="true" />
+}
+<div class="container-fluid pm-page" id="pm-create-page">
+    <div class="pm-heading">
+        <div>
+            <h1><i class="fas fa-calendar-plus"></i> Planlı Bakım Oluştur</h1>
+            <p>Tek bir demirbaş veya aynı bakım koşullarına sahip birden fazla demirbaş için periyodik plan oluşturun.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-primary"><i class="fas fa-list mr-1"></i> Planlı Bakım İzleme</a>
+    </div>
+    <div class="pm-banner"><i class="fas fa-info-circle"></i>
+        <span>Bakım günü geldiğinde her demirbaş için <strong>ayrı bir otomatik iş emri</strong> oluşturulur;
+            iş emirleri <strong>@Model.UnitName</strong> biriminin İş Emri İzleme havuzuna gönderilir.</span>
+    </div>
+    <form asp-area="Admin" asp-controller="PlannedMaintenance" asp-action="Create" method="post" id="pm-plan-form">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" class="text-danger pm-validation"></div>
+        <!-- İş emri ekranıyla uyumlu geniş demirbaş tablosu -->
+                <section class="pm-panel">
+                    <header><span class="pm-step">1</span><div><h2>Organizasyon ve İş Emri Yönlendirme</h2>
+                        <p>Görevli birim oturum bilgilerinizden otomatik alınır.</p></div></header>
+                    <div class="pm-panel-content">
+                        <div class="pm-two-cols">
+                            <div class="form-group"><label>İş Emrinin Gönderileceği Birim</label>
+                                <div class="pm-readonly"><i class="fas fa-building"></i>@Model.UnitName <i class="fas fa-lock ml-auto"></i></div></div>
+                            <div class="form-group"><label>Demirbaş Kapsamı</label>
+                                <div class="pm-readonly"><i class="fas fa-sitemap"></i>@Model.DepartmentName</div></div>
+                            <div class="form-group"><label for="pm-type">İş Türü <span class="text-danger">*</span></label>
+                                <select class="form-control" name="WorkTypeId" id="pm-type" required>
+                                    <option value="">İş türü seçiniz</option>
+                                    @foreach(var t in Model.Types)
+                                    { <option value="@t.Id" selected="@(t.Id==input.WorkTypeId)">@t.Name</option> }
+                                </select></div>
+                            <div class="form-group"><label for="pm-subtype">İş Alt Türü <span class="text-danger">*</span></label>
+                                <select class="form-control" name="WorkSubTypeId" id="pm-subtype" required>
+                                    <option value="">Önce iş türünü seçiniz</option>
+                                    @foreach(var s in Model.SubTypes)
+                                    { <option value="@s.Id" data-parent="@s.ParentId" selected="@(s.Id==input.WorkSubTypeId)">@s.Name</option> }
+                                </select>
+                                <small class="text-muted">Sadece kendi biriminizin aktif iş alt türleri listelenir.</small></div>
+                        </div>
+                    </div>
+                </section>
+                <section class="pm-panel pm-picker-panel" id="pm-picker-panel">
+                    <header><span class="pm-step">2</span><div><h2>Demirbaş Seçimi</h2>
+                        <p>İş Emri ekranındaki gibi sütunlara göre filtreleyin; tek veya birden fazla demirbaş seçin.</p></div></header>
+                    <div class="pm-panel-content">
+                        <div class="pm-picker-summary">
+                            <span><i class="fas fa-sitemap mr-2"></i> Sorumlu organizasyon kapsamı: <strong>@Model.DepartmentName</strong> ve alt birimleri</span>
+                            <span class="pm-picker-caption"><i class="fas fa-check-circle mr-1"></i> Yalnızca aktif demirbaşlar seçilebilir.</span>
+                        </div>
+                        <div class="pm-picker-feedback" role="status" aria-live="polite" id="pm-filter-feedback"></div>
+                        <div class="table-responsive pm-assets-table pm-picker-table" id="pm-picker-table-wrap" aria-busy="false">
+                            <table class="table table-hover table-striped mb-0" aria-label="Planlı bakım demirbaş seçimi">
+                                <thead>
+                                    <tr class="pm-picker-headers">
+                                        <th scope="col">Demirbaş Kodu</th>
+                                        <th scope="col">Demirbaş Adı</th>
+                                        <th scope="col">Kategori</th>
+                                        <th scope="col">Kullanan Birim</th>
+                                        <th scope="col">Zimmetli Personel</th>
+                                        <th scope="col">Barkod</th>
+                                        <th scope="col">Durum</th>
+                                        <th scope="col">İşlem</th>
+                                    </tr>
+                                    <tr class="pm-picker-filters">
+                                        <th><input type="search" data-pm-filter="code" class="form-control" maxlength="100" placeholder="Kod ara" aria-label="Demirbaş koduna göre filtrele" /></th>
+                                        <th><input type="search" data-pm-filter="assetName" class="form-control" maxlength="100" placeholder="Ad ara" aria-label="Demirbaş adına göre filtrele" /></th>
+                                        <th><select data-pm-filter="categoryId" class="form-control" aria-label="Kategori filtresi">
+                                            <option value="">Tüm kategoriler</option>
+                                            @foreach (var cat in Model.AssetCategories)
+                                            {
+                                                <option value="@cat.Id">@cat.Name</option>
+                                            }
+                                        </select></th>
+                                        <th><input type="search" data-pm-filter="usingUnit" class="form-control" maxlength="100" placeholder="Birim ara" aria-label="Kullanan birime göre filtrele" /></th>
+                                        <th><input type="search" data-pm-filter="custodian" class="form-control" maxlength="100" placeholder="Personel ara" aria-label="Zimmetli personele göre filtrele" /></th>
+                                        <th><input type="search" data-pm-filter="barcode" class="form-control" maxlength="100" placeholder="Barkod ara" aria-label="Barkoda göre filtrele" /></th>
+                                        <th><span class="pm-picker-active-only" title="Bakım planı yalnızca aktif demirbaşlar için oluşturulabilir">Aktif</span></th>
+                                        <th><button type="button" class="btn btn-sm btn-outline-secondary" id="pm-filter-reset" title="Sütun filtrelerini sıfırla"><i class="fas fa-undo"></i> Temizle</button></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pm-asset-rows"><tr><td colspan="8" class="text-muted text-center py-4">Demirbaşlar yükleniyor...</td></tr></tbody>
+                            </table>
+                        </div>
+                        <div class="pm-list-toolbar pm-picker-footer">
+                            <strong id="pm-selected-count">0 demirbaş seçildi</strong>
+                            <div><span id="pm-page-label" class="mx-2 text-muted small">1. sayfa</span>
+                                 <button type="button" class="btn btn-sm btn-outline-secondary" id="pm-previous">Önceki</button>
+                                 <button type="button" class="btn btn-sm btn-outline-secondary" id="pm-next">Sonraki</button></div>
+                        </div>
+                        <p class="pm-selection-help mb-2"><i class="fas fa-info-circle mr-1" aria-hidden="true"></i>
+                            Seçtiğiniz demirbaşlar yeşil renkle işaretlenir. Aşağıdaki tabloda seçimlerinizi
+                            kontrol edip <strong>Seçimi Kaldır</strong> ile tek tek çıkarabilirsiniz.
+                        </p>
+                        <div class="pm-selected-heading">
+                            <div><i class="fas fa-clipboard-check mr-2" aria-hidden="true"></i>
+                                <strong>Bakım Planına Eklenen Demirbaşlar</strong>
+                                <small>Her seçilen demirbaş için ayrı bakım planı ve ayrı otomatik iş emri oluşturulur.</small>
+                            </div>
+                            <span class="pm-selected-badge" id="pm-selected-badge">0 seçili</span>
+                        </div>
+                        <div class="table-responsive pm-selected-scroll">
+                            <table class="table table-sm pm-selected-table mb-0" aria-label="Seçilen demirbaşların özeti">
+                                <thead><tr>
+                                    <th scope="col">Demirbaş Kodu</th>
+                                    <th scope="col">Demirbaş Adı</th>
+                                    <th scope="col">Kategori</th>
+                                    <th scope="col">Kullanan Birim</th>
+                                    <th scope="col">Zimmetli Personel</th>
+                                    <th scope="col">Barkod</th>
+                                    <th scope="col">İşlem</th>
+                                </tr></thead>
+                                <tbody id="pm-selected-list" aria-live="polite">
+                                    <tr><td colspan="7" class="text-muted text-center py-3">Henüz demirbaş seçilmedi.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+        <div class="pm-form-layout">
+            <div>
+                <section class="pm-panel">
+                    <header><span class="pm-step">3</span><div><h2>Bakım Takvimi</h2><p>Gün, ay veya yıl olarak tekrar aralığını tanımlayın.</p></div></header>
+                    <div class="pm-panel-content">
+                        <div class="pm-three-cols">
+                            <div class="form-group"><label for="pm-count">Periyot Sayısı <span class="text-danger">*</span></label>
+                                <input type="number" min="1" max="3650" required class="form-control"
+                                       id="pm-count" name="PeriodCount" value="@(input.PeriodCount > 0 ? input.PeriodCount.ToString() : "")" placeholder="Sayı giriniz" /></div>
+                            <div class="form-group"><label for="pm-period">Periyot Birimi <span class="text-danger">*</span></label>
+                                <select id="pm-period" name="PeriodUnit" class="form-control" required>
+                                    <option value="" selected="@(string.IsNullOrWhiteSpace(input.PeriodUnit))">Periyot seçiniz</option>
+                                    <option value="Day" selected="@(input.PeriodUnit=="Day")">Gün</option>
+                                    <option value="Month" selected="@(input.PeriodUnit=="Month")">Ay</option>
+                                    <option value="Year" selected="@(input.PeriodUnit=="Year")">Yıl</option>
+                                </select></div>
+                        </div>
+                        <fieldset class="pm-date-mode" aria-describedby="pm-date-mode-note">
+                            <legend>Bu demirbaşa daha önce aynı türde bakım yapıldı mı?</legend>
+                            <div class="pm-date-mode-options">
+                                <label class="pm-date-mode-option" for="pm-date-new">
+                                    <input id="pm-date-new" type="radio" name="IsPreviousMaintenanceDate" value="false"
+                                           checked="@(!input.IsPreviousMaintenanceDate)" />
+                                    <span><strong><i class="fas fa-calendar-plus mr-1"></i> Hayır, yeni bakım planı başlatıyorum</strong>
+                                        <small>Başlangıç tarihinden itibaren seçtiğiniz periyot hesaplanır. Önceki bakım yapılmış olarak kaydedilmez.</small></span>
+                                </label>
+                                <label class="pm-date-mode-option" for="pm-date-previous">
+                                    <input id="pm-date-previous" type="radio" name="IsPreviousMaintenanceDate" value="true"
+                                           checked="@input.IsPreviousMaintenanceDate" />
+                                    <span><strong><i class="fas fa-history mr-1"></i> Evet, daha önce bakım yapıldı</strong>
+                                        <small>Gireceğiniz tarih bu planın son bakım tarihi olur; sonraki bakım bu tarihten hesaplanır.</small></span>
+                                </label>
+                            </div>
+                        </fieldset>
+                        <div class="form-group pm-date-input-wrap">
+                            <label for="pm-reference" id="pm-reference-label">Plan Başlangıç Tarihi <span class="text-danger">*</span></label>
+                            <input type="date" required class="form-control" id="pm-reference" name="ReferenceDate"
+                                   value="@input.ReferenceDate.ToString("yyyy-MM-dd")" />
+                            <small id="pm-date-mode-note" class="pm-date-note">Bu tarih son bakım olarak kaydedilmez. İlk iş emri periyot süresi dolduğunda oluşturulur.</small>
+                        </div>
+                        <p class="pm-date-bulk-note"><i class="fas fa-info-circle mr-1"></i>Birden fazla demirbaş seçerseniz, aynı tarih ve periyot hepsine uygulanır.</p>
+                        <div class="pm-calculated"><i class="fas fa-calendar-check"></i>
+                            <span><small>Hesaplanan sonraki bakım / ilk otomatik iş emri tarihi</small><strong id="pm-next-date">—</strong></span></div>
+                    </div>
+                </section>
+                <section class="pm-panel">
+                    <header><span class="pm-step">4</span><div><h2>İş Emri Açıklaması</h2><p>Bu açıklama periyodu gelen otomatik iş emirlerine aktarılır.</p></div></header>
+                    <div class="pm-panel-content">
+                        <div class="form-group mb-0"><label for="pm-description">Bakım Açıklaması (İsteğe Bağlı)</label>
+                            <textarea id="pm-description" name="Description" rows="3" maxlength="1000"
+                                      class="form-control" placeholder="Yapılacak kontrol ve bakım işlemleri...">@input.Description</textarea></div>
+                    </div>
+                </section>
+            </div>
+            <aside class="pm-aside">
+                <section class="pm-panel pm-summary">
+                    <header><i class="fas fa-clipboard-check mr-2 text-primary"></i><h2>Plan Özeti</h2></header>
+                    <div class="pm-panel-content">
+                        <dl><dt>Görevli Birim</dt><dd>@Model.UnitName</dd>
+                            <dt>İş Alt Türü</dt><dd id="pm-summary-subtype">—</dd>
+                            <dt>Demirbaş Sayısı</dt><dd id="pm-summary-assets">0</dd>
+                            <dt>Periyot</dt><dd id="pm-summary-period">—</dd>
+                            <dt>İlk İş Emri Tarihi</dt><dd id="pm-summary-date">—</dd></dl>
+                        <div class="pm-summary-note"><i class="fas fa-bolt"></i>
+                            <p>Bakım zamanı geldiğinde her demirbaş için otomatik iş emri açılır.
+                            İşler önce birimin havuzuna düşer; takım/personel ataması ayrıca yapılır.</p></div>
+                    </div>
+                </section>
+            </aside>
+        </div>
+        <div id="pm-hidden-assets"></div>
+        <div class="pm-actions">
+            <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+            <button type="submit" class="btn btn-primary" id="pm-save">
+                <i class="fas fa-calendar-check mr-2"></i> Planı Oluştur
+            </button>
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <script>
+        window.pmCreateOptions = {
+            assetUrl: '@Url.Action("FindAssets", "PlannedMaintenance", new { area = "Admin" })',
+            selected: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(input.AssetIds ?? new List<int>()))
+        };
+    </script>
+    <script src="~/js/planned-maintenance-create.js" asp-append-version="true"></script>
+}

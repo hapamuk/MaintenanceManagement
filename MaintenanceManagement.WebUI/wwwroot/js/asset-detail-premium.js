@@ -24,7 +24,12 @@
       setTab(tabs[next], true);
     });
   });
-  setTab(root.querySelector('[data-tab="info"]') || tabs[0]);
+  // Planlı Bakım İzleme ekranından gelen #adv-pane-maintenance bağlantısını aç.
+  const hashTab = window.location.hash.startsWith('#adv-pane-')
+    ? window.location.hash.substring('#adv-pane-'.length) : '';
+  const requested = hashTab ? tabs.find(t => t.dataset.tab === hashTab) : null;
+  setTab(requested || root.querySelector('[data-tab="info"]') || tabs[0]);
+  if (requested) root.scrollIntoView({block:'start'});
   const type = document.getElementById('ac-history-type');
   const start = document.getElementById('adv-history-start');
   const end = document.getElementById('adv-history-end');

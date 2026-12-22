@@ -32,9 +32,20 @@ public sealed class WorkOrderV20Controller : Controller {
  [HttpGet] public async Task<IActionResult> Details(int id,CancellationToken ct){
   try { var model=await _service.DetailsAsync(Actor,id,ct);if(model==null)return NotFound();
     ViewBag.OrderAttachments=await LoadOrderAttachmentsAsync(id,ct);
+    if (model.PlannedMaintenanceId.HasValue && model.CanManage && !model.HasAssignment &&
+        model.Status == MaintenanceManagement.Domain.Enums.WorkStatusEnum.New)
+      ViewBag.AssignmentTeams = await _service.GetAssignmentTeamsAsync(Actor,id,ct);
     ViewBag.Execution=await _execution.GetAsync(id,Actor,ct);
     return View(model); }
   catch(UnauthorizedAccessException){return Forbid();}
+ }
+ [HttpPost][ValidateAntiForgeryToken]
+ public async Task<IActionResult> AssignPlanned(int id,int teamId,List<int> assignedUserIds,CancellationToken ct){
+  try{await _service.AssignPoolOrderAsync(Actor,id,teamId,assignedUserIds,ct);
+    TempData["Success"]="Planlı bakım iş emri takıma ve personele atandı.";}
+  catch(UnauthorizedAccessException){return Forbid();}
+  catch(Exception ex) when(ex is ValidationException or InvalidOperationException){TempData["Error"]=ex.Message;}
+  return RedirectToAction(nameof(Details),new{id});
  }
  [HttpPost][ValidateAntiForgeryToken] public async Task<IActionResult> Start(int id,CancellationToken ct){
   try { await _workflow.StartAsync(id,Actor,ct);TempData["Success"]="İş emri başlatıldı."; }

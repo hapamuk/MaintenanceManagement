@@ -94,9 +94,10 @@ namespace MaintenanceManagement.Infrastructure.Migrations
 
                     b.HasIndex("SiteLocationId");
 
-                    b.HasIndex("UnitId");
-
                     b.HasIndex("UsingUnitId");
+
+                    b.HasIndex("UnitId", "Name")
+                        .HasDatabaseName("IX_Assets_UnitId_Name_Bakim");
 
                     b.ToTable("Assets");
                 });
@@ -799,6 +800,9 @@ namespace MaintenanceManagement.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime>("AnchorDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("AssetId")
                         .HasColumnType("int");
 
@@ -826,8 +830,18 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.Property<DateTime>("NextMaintenanceDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("PeriodCount")
+                        .HasColumnType("int");
+
                     b.Property<int>("PeriodDays")
                         .HasColumnType("int");
+
+                    b.Property<string>("PeriodUnit")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)")
+                        .HasDefaultValue("Day");
 
                     b.Property<int>("UnitId")
                         .HasColumnType("int");
@@ -840,15 +854,49 @@ namespace MaintenanceManagement.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AssetId");
-
                     b.HasIndex("CreatedByUserId");
-
-                    b.HasIndex("UnitId");
 
                     b.HasIndex("WorkSubTypeId");
 
+                    b.HasIndex("AssetId", "WorkSubTypeId", "IsActive");
+
+                    b.HasIndex("UnitId", "IsActive", "NextMaintenanceDate");
+
                     b.ToTable("PlannedMaintenances");
+                });
+
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.PlannedMaintenanceDispatch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PlannedMaintenanceId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ScheduledForUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("WorkOrderId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkOrderId")
+                        .IsUnique();
+
+                    b.HasIndex("PlannedMaintenanceId", "ScheduledForUtc")
+                        .IsUnique();
+
+                    b.ToTable("PlannedMaintenanceDispatches", (string)null);
                 });
 
             modelBuilder.Entity("MaintenanceManagement.Domain.Entities.Role", b =>
@@ -1557,7 +1605,7 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.Property<DateTime?>("SubmittedForApprovalAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("TeamId")
+                    b.Property<int?>("TeamId")
                         .HasColumnType("int");
 
                     b.Property<string>("Title")
@@ -2826,6 +2874,25 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.Navigation("WorkSubType");
                 });
 
+            modelBuilder.Entity("MaintenanceManagement.Domain.Entities.PlannedMaintenanceDispatch", b =>
+                {
+                    b.HasOne("MaintenanceManagement.Domain.Entities.PlannedMaintenance", "PlannedMaintenance")
+                        .WithMany()
+                        .HasForeignKey("PlannedMaintenanceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MaintenanceManagement.Domain.Entities.WorkOrder", "WorkOrder")
+                        .WithMany()
+                        .HasForeignKey("WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PlannedMaintenance");
+
+                    b.Navigation("WorkOrder");
+                });
+
             modelBuilder.Entity("MaintenanceManagement.Domain.Entities.Role", b =>
                 {
                     b.HasOne("MaintenanceManagement.Domain.Entities.Unit", "Unit")
@@ -3100,8 +3167,7 @@ namespace MaintenanceManagement.Infrastructure.Migrations
                     b.HasOne("MaintenanceManagement.Domain.Entities.Team", "Team")
                         .WithMany("WorkOrders")
                         .HasForeignKey("TeamId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("MaintenanceManagement.Domain.Entities.WorkRequest", "WorkRequest")
                         .WithOne("WorkOrder")

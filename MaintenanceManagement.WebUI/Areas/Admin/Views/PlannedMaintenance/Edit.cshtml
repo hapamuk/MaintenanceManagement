@@ -1,0 +1,106 @@
+@model MaintenanceManagement.Application.DTOs.PlannedMaintenanceModule.MaintenanceEditPage
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Planlı Bakım Düzenle";
+    string TrDate(DateTime date) => TimeZoneInfo.ConvertTimeFromUtc(
+        DateTime.SpecifyKind(date, DateTimeKind.Utc),
+        TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul")).ToString("dd.MM.yyyy");
+    var anchor = Model.Plan.LastMaintenanceDate;
+    var reference = Model.Plan.LastMaintenanceDate ?? Model.Plan.AnchorDate;
+    var referenceIso = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(reference, DateTimeKind.Utc),
+        TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul")).ToString("yyyy-MM-dd");
+}
+@section Styles { <link rel="stylesheet" href="~/css/planned-maintenance.css" asp-append-version="true" /> }
+<div class="container-fluid pm-page pm-edit-page">
+    <div class="pm-heading"><div><h1><i class="fas fa-edit"></i> Planlı Bakım Düzenle</h1>
+        <p>Periyot, plan durumu ve iş emri açıklamasını güncelleyin.</p></div>
+        <a asp-action="Index" class="btn btn-outline-secondary">Planlı Bakım İzleme</a></div>
+    <div class="pm-form-layout pm-edit-layout">
+        <form asp-action="Edit" method="post" class="pm-panel" id="pm-edit-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="@Model.Input.Id" />
+            <header><i class="fas fa-server text-primary mr-2"></i><div>
+                <h2>@Model.Plan.AssetName – @Model.Plan.Barcode</h2>
+                <p>Demirbaşın sorumlu birimi: @Model.Plan.AssetUnit · İş emrinin düşeceği birim: @Model.Plan.WorkUnit</p>
+            </div></header>
+            <div class="pm-panel-content">
+                <div asp-validation-summary="All" class="text-danger pm-validation"></div>
+                <div class="form-group"><label>İş Alt Türü</label>
+                    <div class="pm-readonly">@Model.Plan.SubType</div></div>
+                <div class="pm-two-cols">
+                    <div class="form-group"><label for="pm-edit-count">Periyot Sayısı</label>
+                        <input type="number" name="PeriodCount" id="pm-edit-count" value="@Model.Input.PeriodCount"
+                               min="1" max="3650" class="form-control" required /></div>
+                    <div class="form-group"><label for="pm-edit-unit">Periyot Birimi</label>
+                        <select id="pm-edit-unit" name="PeriodUnit" class="form-control">
+                            <option value="Day" selected="@(Model.Input.PeriodUnit=="Day")">Gün</option>
+                            <option value="Month" selected="@(Model.Input.PeriodUnit=="Month")">Ay</option>
+                            <option value="Year" selected="@(Model.Input.PeriodUnit=="Year")">Yıl</option>
+                        </select></div>
+                </div>
+                <div class="form-group"><label for="pm-edit-description">Bakım Açıklaması</label>
+                    <textarea id="pm-edit-description" name="Description" maxlength="1000"
+                              class="form-control" rows="4">@Model.Input.Description</textarea></div>
+                <div class="pm-status-control"><label for="pm-edit-active">Plan Durumu</label>
+                    <input type="checkbox" id="pm-edit-active" name="IsActive" value="true"
+                           checked="@Model.Input.IsActive" />
+                    <input type="hidden" name="IsActive" value="false" />
+                    <span>Plan aktifken bakım tarihleri geldiğinde otomatik iş emri oluşturulur.</span></div>
+                <div class="pm-calculated mt-4"><i class="fas fa-calendar-alt"></i><span>
+                    <small>Şu an planlanan sonraki bakım</small><strong>@TrDate(Model.Plan.NextMaintenanceDate)</strong></span></div>
+                <div class="pm-calculated mt-3" data-open="@(Model.Plan.HasOpenOrder ? "true" : "false")" id="pm-recalculation">
+                    <i class="fas fa-sync"></i><span>
+                        <small>@(Model.Plan.HasOpenOrder ? "Yeni periyot sonraki onaydan sonra uygulanır" : "Yeni hesaplanan bakım tarihi")</small>
+                        <strong id="pm-recalculated-date">—</strong>
+                    </span>
+                    <input type="hidden" id="pm-reference-iso" value="@referenceIso" />
+                </div>
+                @if(Model.Plan.HasOpenOrder)
+                { <div class="alert alert-warning mt-3 mb-0"><i class="fas fa-exclamation-triangle mr-1"></i>
+                     Açık iş emri var. Periyot değişirse açık iş emri etkilenmez; yeni periyot sonraki onaylanan bakımdan sonra uygulanır.
+                  </div> }
+                else
+                { <div class="pm-banner mt-3 mb-0"><i class="fas fa-info-circle"></i>
+                    Periyot değişirse sonraki bakım tarihi son onaylanan bakım veya ilk başlangıç tarihi baz alınarak yeniden hesaplanır.
+                  </div> }
+                <div class="pm-actions mt-4"><a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Değişiklikleri Kaydet</button></div>
+            </div>
+        </form>
+        <aside class="pm-aside"><div class="pm-panel"><header><h2><i class="fas fa-history text-primary mr-1"></i> Bakım Kaydı</h2></header>
+            <div class="pm-panel-content"><dl class="pm-edit-dl">
+                <dt>Son Gerçekleşen Bakım</dt><dd>@(anchor.HasValue ? TrDate(anchor.Value) : "Henüz gerçekleşmedi")</dd>
+                <dt>Görevli Birim</dt><dd>@Model.Plan.WorkUnit</dd>
+                <dt>Plan Durumu</dt><dd>@(Model.Plan.IsActive ? "Aktif" : "Pasif")</dd>
+            </dl>
+            <a asp-area="Admin" asp-controller="AssetWizard" asp-action="Details" asp-route-id="@Model.Plan.AssetId"
+               class="btn btn-outline-primary btn-block"><i class="fas fa-history mr-1"></i> Demirbaş Bakım Geçmişi</a>
+            </div></div></aside>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+  const count=document.getElementById('pm-edit-count'),unit=document.getElementById('pm-edit-unit');
+  const output=document.getElementById('pm-recalculated-date');
+  const ref=document.getElementById('pm-reference-iso').value;
+  const isOpen=document.getElementById('pm-recalculation').dataset.open==='true';
+  function refresh(){
+    if(isOpen){output.textContent='Açık iş emri tamamlandıktan sonra hesaplanır';return;}
+    const n=Number(count.value),[year,month,day]=ref.split('-').map(Number);
+    if(!Number.isInteger(n)||n<1){output.textContent='Geçersiz periyot';return;}
+    const step=unit.value==='Month'?n:unit.value==='Year'?n*12:0;
+    let next;
+    if(unit.value==='Day')next=new Date(year,month-1,day+n);
+    else {
+      const first=new Date(year,month-1+step,1);
+      const maxDay=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+      next=new Date(first.getFullYear(),first.getMonth(),Math.min(day,maxDay));
+    }
+    output.textContent=next.toLocaleDateString('tr-TR');
+  }
+  count.addEventListener('input',refresh);unit.addEventListener('change',refresh);refresh();
+})();
+</script>
+}

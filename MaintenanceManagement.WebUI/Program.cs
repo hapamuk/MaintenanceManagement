@@ -79,7 +79,7 @@ builder.Services.AddApplicationServices();
 
 builder.Services.AddInfrastructureRepositories();
 builder.Services.AddScoped<
-    IPasswordResetService,PasswordResetService>();
+    IPasswordResetService, PasswordResetService>();
 
 #endregion
 
@@ -107,6 +107,9 @@ builder.Services
 // =====================================
 // 5. APPLICATION BUILD
 // =====================================
+
+// Planlı bakım: veritabanından zamanı gelen planları denetleyen arka plan işçisi.
+builder.Services.AddHostedService<PlannedMaintenanceDispatchWorker>();
 
 var app = builder.Build();
 

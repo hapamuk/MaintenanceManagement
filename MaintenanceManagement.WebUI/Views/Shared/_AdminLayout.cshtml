@@ -1,4 +1,4 @@
-﻿@{
+@{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     var action = ViewContext.RouteData.Values["action"]?.ToString();
 
@@ -53,6 +53,8 @@
         controller == "WorkOrderV20" ||
         controller == "WorkOrderManagement" ||
         controller == "WorkOrderWorkflow";
+
+    bool isPlannedMaintenance = controller == "PlannedMaintenance";
 
     bool isProfile =
         controller == "User" &&
@@ -257,6 +259,7 @@
     }
 
     @RenderSection("Styles", required: false)
+    <link rel="stylesheet" href="~/css/water-save-v69.css" asp-append-version="true" />
 </head>
 
 <body id="page-top" class="admin-unified-premium">
@@ -766,6 +769,30 @@
                 </div>
             </li>
 
+            <!-- PLANLI BAKIM: iki sayfa, iş emirleri mevcut menüde izlenir. -->
+            <li class="nav-item @(isPlannedMaintenance ? "active" : "")">
+                <a class="nav-link @(isPlannedMaintenance ? "" : "collapsed")" href="#"
+                   data-toggle="collapse" data-target="#collapsePlannedMaintenance"
+                   aria-expanded="@(isPlannedMaintenance ? "true" : "false")"
+                   aria-controls="collapsePlannedMaintenance">
+                    <i class="fas fa-fw fa-calendar-check"></i><span>Planlı Bakım</span>
+                </a>
+                <div id="collapsePlannedMaintenance" class="collapse @(isPlannedMaintenance ? "show" : "")"
+                     data-parent="#accordionSidebar">
+                    <div class="bg-white py-2 collapse-inner rounded">
+                        <h6 class="collapse-header">Bakım Planları</h6>
+                        <a class="collapse-item @(isPlannedMaintenance && action == "Create" ? "active" : "")"
+                           asp-area="Admin" asp-controller="PlannedMaintenance" asp-action="Create">
+                            <i class="fas fa-plus-circle fa-fw mr-1 text-primary"></i> Planlı Bakım Oluştur
+                        </a>
+                        <a class="collapse-item @(isPlannedMaintenance && action != "Create" ? "active" : "")"
+                           asp-area="Admin" asp-controller="PlannedMaintenance" asp-action="Index">
+                            <i class="fas fa-list fa-fw mr-1 text-primary"></i> Planlı Bakım İzleme
+                        </a>
+                    </div>
+                </div>
+            </li>
+
             @*  } *@
 
 
@@ -1216,6 +1243,7 @@
     }
 
 
+    <script src="~/js/water-save-v69.js" asp-append-version="true" defer></script>
 </body>
 
 </html>

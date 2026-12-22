@@ -1,0 +1,82 @@
+/*
+ * V69 — Su Kurumu | Kaydet butonlarında su damlacığı ve halka animasyonu
+ * İşlevsel buton CSS'lerini ezmez; yalnızca tıklamada oluşturulan geçici katmanı biçimlendirir.
+ */
+.wsv69-overlay {
+    position: fixed;
+    pointer-events: none !important;
+    overflow: hidden;
+    box-sizing: border-box;
+    display: block;
+    isolation: isolate;
+    z-index: 2147483000;
+    border-radius: 7px;
+    contain: paint;
+}
+.wsv69-overlay > span {
+    pointer-events: none !important;
+    position: absolute;
+    display: block;
+    box-sizing: border-box;
+}
+.wsv69-overlay .wsv69-glow {
+    inset: 0;
+    background: radial-gradient(circle at var(--wsv69-x, 50%) var(--wsv69-y, 50%),
+       rgba(152, 230, 255, .38) 0%, rgba(53, 173, 233, .19) 36%, transparent 74%);
+    opacity: 0;
+    animation: wsv69-glow 1.30s ease-out both;
+}
+.wsv69-overlay .wsv69-drop {
+    left: var(--wsv69-x, 50%);
+    top: var(--wsv69-y, 50%);
+    width: 12px;
+    height: 12px;
+    border-radius: 12% 70% 70% 70%;
+    background: linear-gradient(135deg, #e6fcff 2%, #78dafa 58%, #1b94d9 100%);
+    box-shadow: 0 0 7px rgba(189, 244, 255, .7);
+    transform: translate(-50%, -50%) translateY(-22px) rotate(45deg) scale(.65);
+    opacity: 0;
+    animation: wsv69-drop .51s ease-in both;
+}
+.wsv69-overlay .wsv69-ring {
+    left: var(--wsv69-x, 50%);
+    top: var(--wsv69-y, 50%);
+    width: 21px;
+    height: 21px;
+    border: 2px solid rgba(224, 254, 255, .98);
+    border-radius: 50%;
+    box-shadow: 0 0 8px rgba(70, 190, 248, .48), inset 0 0 4px rgba(209, 249, 255, .45);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.25);
+    animation: wsv69-ring 1.06s cubic-bezier(.17,.52,.29,.98) .27s both;
+}
+.wsv69-overlay .wsv69-ring-secondary {
+    animation-delay: .42s;
+    border-color: rgba(105, 221, 255, .86);
+    animation-duration: .89s;
+}
+@keyframes wsv69-drop {
+    0%   { opacity: 0; transform: translate(-50%, -50%) translateY(-23px) rotate(45deg) scale(.7); }
+    20%  { opacity: .95; }
+    72%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -50%) translateY(0) rotate(45deg) scale(.45); }
+}
+@keyframes wsv69-ring {
+    0%   { opacity: .88; transform: translate(-50%, -50%) scale(.22); }
+    30%  { opacity: .72; }
+    75%  { opacity: .34; }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(8); }
+}
+@keyframes wsv69-glow {
+    0%   { opacity: 0; }
+    25%  { opacity: .92; }
+    68%  { opacity: .48; }
+    100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .wsv69-overlay,
+    .wsv69-overlay > span {
+        animation: none !important;
+        opacity: 0 !important;
+    }
+}

@@ -78,6 +78,55 @@ public sealed class WorkOrderV20Service : IWorkOrderV20Service {
    Teams=await _db.Teams.AsNoTracking().Where(x=>x.UnitId==unitId&&x.IsActive).OrderBy(x=>x.Name).Select(x=>new WorkOrderCreateV20Option{Id=x.Id,Name=x.Name}).ToListAsync(ct)
   };
  }
+ public async Task<IReadOnlyList<WorkOrderCreateV20Option>> GetAssignmentTeamsAsync(
+    int actorId, int orderId, CancellationToken ct=default)
+ {
+    var (unitId,_) = await CurrentUnitAsync(actorId,ct);
+    var source = await _db.WorkOrders.AsNoTracking()
+        .Where(x => x.Id == orderId && x.ResponsibleUnitId == unitId && x.PlannedMaintenanceId != null &&
+            x.TeamId == null && x.Status == WorkStatusEnum.New)
+        .Select(x => (int?)x.WorkSubTypeId).FirstOrDefaultAsync(ct);
+    if (!source.HasValue) return Array.Empty<WorkOrderCreateV20Option>();
+    await EnsureCreatePermissionAsync(actorId,unitId,source.Value,ct);
+    return await _db.Teams.AsNoTracking().Where(x => x.UnitId == unitId && x.IsActive)
+        .OrderBy(x => x.Name).Select(x => new WorkOrderCreateV20Option{Id=x.Id,Name=x.Name})
+        .ToListAsync(ct);
+ }
+
+ public async Task AssignPoolOrderAsync(int actorId,int orderId,int teamId,
+     IReadOnlyList<int> userIds,CancellationToken ct=default)
+ {
+    var (unitId,_) = await CurrentUnitAsync(actorId,ct);
+    var ids = (userIds ?? Array.Empty<int>()).Distinct().ToArray();
+    if(teamId<=0 || ids.Length<1 || ids.Length>100 || ids.Any(x=>x<=0))
+       throw new ValidationException("Takım ve en az bir aktif personel seçiniz.");
+    await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable,ct);
+    var order = await _db.WorkOrders.SingleOrDefaultAsync(x=>x.Id==orderId,ct)
+        ?? throw new ValidationException("İş emri bulunamadı.");
+    if(order.ResponsibleUnitId!=unitId || !order.PlannedMaintenanceId.HasValue ||
+        order.TeamId.HasValue || order.Status!=WorkStatusEnum.New)
+       throw new ValidationException("Yalnızca kendi biriminizde atanmamış yeni planlı bakım işi atanabilir.");
+    await EnsureCreatePermissionAsync(actorId,unitId,order.WorkSubTypeId,ct);
+    if(!await _db.Teams.AsNoTracking().AnyAsync(t=>t.Id==teamId && t.UnitId==unitId && t.IsActive,ct))
+       throw new ValidationException("Takım biriminize bağlı veya aktif değil.");
+    var memberIds=await _db.TeamMembers.AsNoTracking()
+       .Where(m=>m.TeamId==teamId && m.IsActive && m.LeftAt==null && ids.Contains(m.UserId)
+           && m.User.IsActive && m.User.HasSystemAccess)
+       .Select(m=>m.Id).ToArrayAsync(ct);
+    if(memberIds.Length!=ids.Length)throw new ValidationException("Seçilen personeller aktif takım üyeleri değil.");
+    var now=DateTime.UtcNow;
+    order.TeamId=teamId;
+    foreach(var memberId in memberIds)
+       _db.WorkOrderPersonnels.Add(new WorkOrderPersonnel{
+           WorkOrderId=order.Id,TeamMemberId=memberId,AssignedByUserId=actorId,
+           AssignedAt=now,IsActive=true });
+    _db.WorkOrderActions.Add(new WorkOrderAction{
+        WorkOrderId=order.Id,PerformedByUserId=actorId,PerformedAt=now,
+        Description="Planlı bakım iş emri birim havuzundan takıma ve personele atandı." });
+    await _db.SaveChangesAsync(ct);
+    await tx.CommitAsync(ct);
+ }
+
  public async Task<IReadOnlyList<WorkOrderPersonOption>> CreateTeamMembersAsync(int actorId,int teamId,CancellationToken ct=default){
   var (unitId,_)=await CurrentUnitAsync(actorId,ct);await EnsureAnyCreatePermissionAsync(actorId,unitId,ct);
   if(!await _db.Teams.AsNoTracking().AnyAsync(x=>x.Id==teamId&&x.UnitId==unitId&&x.IsActive,ct))throw new ValidationException("Bu takım biriminize ait değil.");
@@ -139,7 +188,7 @@ public sealed class WorkOrderV20Service : IWorkOrderV20Service {
   await _db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return order.Id;
  }
  public async Task<IReadOnlyList<WorkOrderSummaryRow>> FilterAsync(int actorId,WorkOrderMonitorV20Filter filter,CancellationToken ct=default){
-  filter??=new();var (unitId,_)=await CurrentUnitAsync(actorId,ct);
+  filter??=new();filter.Page=Math.Clamp(filter.Page,1,10000);var (unitId,_)=await CurrentUnitAsync(actorId,ct);
   filter.Scope=filter.Scope is "unit" or "children" or "created" ? filter.Scope : "assigned";
   var query=_db.WorkOrders.AsNoTracking().AsQueryable();
   if(filter.Scope=="assigned")query=query.Where(x=>x.Personnel.Any(p=>p.IsActive&&p.ReleasedAt==null&&p.TeamMember.UserId==actorId&&p.TeamMember.IsActive&&p.TeamMember.LeftAt==null));
@@ -174,9 +223,12 @@ public sealed class WorkOrderV20Service : IWorkOrderV20Service {
   }
   if(!string.IsNullOrWhiteSpace(filter.Search)) {var term=filter.Search.Trim();if(term.Length>100)term=term[..100];query=query.Where(x=>x.WorkOrderNumber.Contains(term)||x.Title.Contains(term));}
   if(Enum.TryParse<WorkStatusEnum>(filter.Status,true,out var status)&&Enum.IsDefined(typeof(WorkStatusEnum),status))query=query.Where(x=>x.Status==status);
-  var rows=await query.OrderByDescending(x=>x.Id).Take(300).Select(x=>new WorkOrderSummaryRow{
-    Id=x.Id,Number=x.WorkOrderNumber,Title=x.Title,Unit=x.ResponsibleUnit.Name,Team=x.Team.Name,SubType=x.WorkSubType.Name,Status=x.Status,CreatedAt=x.CreatedAt,Personnel=""
+  const int pageSize = 50;
+  var rows=await query.OrderByDescending(x=>x.Id).Skip((filter.Page-1)*pageSize).Take(pageSize+1).Select(x=>new WorkOrderSummaryRow{
+    Id=x.Id,Number=x.WorkOrderNumber,Title=x.Title,Unit=x.ResponsibleUnit.Name,Team=x.Team == null ? "Birim havuzunda" : x.Team.Name,SubType=x.WorkSubType.Name,Status=x.Status,CreatedAt=x.CreatedAt,Personnel="", IsPlannedMaintenance=x.PlannedMaintenanceId.HasValue, AssetName=x.Asset==null?null:x.Asset.Name, AssetBarcode=x.Asset==null?null:x.Asset.BarcodeNumber
    }).ToListAsync(ct);
+  filter.HasNext=rows.Count>pageSize;
+  if(filter.HasNext)rows.RemoveAt(rows.Count-1);
   var rowIds=rows.Select(x=>x.Id).ToArray();
   var people=await _db.WorkOrderPersonnels.AsNoTracking().Where(p=>rowIds.Contains(p.WorkOrderId)&&p.IsActive&&p.ReleasedAt==null)
    .Select(p=>new {p.WorkOrderId,Name=p.TeamMember.User.FirstName+" "+p.TeamMember.User.LastName}).ToListAsync(ct);
@@ -194,8 +246,8 @@ public sealed class WorkOrderV20Service : IWorkOrderV20Service {
      .Where(x=>x.Id==id)
      .Select(x=>new {
        x.Id,x.WorkOrderNumber,x.Title,x.Description,x.Status,x.CreatedAt,x.ResponsibleUnitId,x.WorkSubTypeId,
-       x.CreatedByUserId,x.WorkRequestId,RequesterId=x.WorkRequest==null?(int?)null:x.WorkRequest.RequestedByUserId,WorkRequestNumber=x.WorkRequest==null?null:x.WorkRequest.RequestNumber,
-       UnitName=x.ResponsibleUnit.Name,TeamName=x.Team.Name,SubTypeName=x.WorkSubType.Name,
+       x.CreatedByUserId,x.WorkRequestId,x.PlannedMaintenanceId,RequesterId=x.WorkRequest==null?(int?)null:x.WorkRequest.RequestedByUserId,WorkRequestNumber=x.WorkRequest==null?null:x.WorkRequest.RequestNumber,
+       UnitName=x.ResponsibleUnit.Name,TeamName=x.Team == null ? "Birim havuzunda" : x.Team.Name,SubTypeName=x.WorkSubType.Name,
        WorkTypeName=x.WorkSubType.WorkType.Name,
        AssetName=x.Asset==null?null:x.Asset.Name,
        DirectAssetBarcode=x.Asset==null?null:x.Asset.BarcodeNumber,
@@ -266,7 +318,7 @@ public sealed class WorkOrderV20Service : IWorkOrderV20Service {
       UnitName=order.UnitName,TeamName=order.TeamName,SubTypeName=order.SubTypeName,AssetName=order.AssetName,
       Personnel=string.Join(", ",members.Select(x=>x.Name)),CreatedAt=order.CreatedAt,Status=order.Status,
       HasAssignment=members.Count>0,CanStart=isAssigned && order.Status==WorkStatusEnum.New,
-      CanManage=canManage,WorkRequestId=order.WorkRequestId,WorkRequestNumber=order.WorkRequestNumber,
+      CanManage=canManage,PlannedMaintenanceId=order.PlannedMaintenanceId,WorkRequestId=order.WorkRequestId,WorkRequestNumber=order.WorkRequestNumber,
       Timeline=history.OrderBy(x=>x.Date).ToList()
    };
  }

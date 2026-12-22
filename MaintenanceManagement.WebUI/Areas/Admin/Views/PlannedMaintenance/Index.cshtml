@@ -1,0 +1,155 @@
+@model MaintenanceManagement.Application.DTOs.PlannedMaintenanceModule.MaintenanceListPage
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Planlı Bakım İzleme";
+    string TrDate(DateTime date) => TimeZoneInfo.ConvertTimeFromUtc(
+        DateTime.SpecifyKind(date, DateTimeKind.Utc),
+        TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul")).ToString("dd.MM.yyyy");
+    var now = DateTime.UtcNow;
+    string Period(string value) => value == "Month" ? "Ay" : value == "Year" ? "Yıl" : "Gün";
+}
+@section Styles { <link rel="stylesheet" href="~/css/planned-maintenance.css" asp-append-version="true" /> }
+<div class="container-fluid pm-page">
+    <div class="pm-heading">
+        <div><h1><i class="fas fa-calendar-check"></i> Planlı Bakım İzleme</h1>
+            <p>@Model.DepartmentName kapsamındaki bakım planlarını görüntüleyin ve yönetin.</p></div>
+        <div class="d-flex flex-wrap align-items-center" style="gap:8px">
+          <a asp-area="Admin" asp-controller="WorkOrderV20" asp-action="Index" asp-route-Scope="unit"
+             class="btn btn-outline-primary"><i class="fas fa-clipboard-check mr-1"></i> Birim İş Emirleri</a>
+        <a asp-area="Admin" asp-controller="PlannedMaintenance" asp-action="Create" class="btn btn-primary">
+            <i class="fas fa-plus mr-1"></i> Yeni Planlı Bakım Oluştur
+        </a>
+        </div>
+    </div>
+    @if(TempData["SuccessMessage"] != null)
+    { <div class="alert alert-success" role="status">@TempData["SuccessMessage"]</div> }
+    <div class="pm-kpis">
+        <div class="pm-kpi"><i class="fas fa-check-circle pm-kpi-blue"></i><div><span>Aktif Plan</span><strong>@Model.ActiveCount</strong></div></div>
+        <div class="pm-kpi"><i class="fas fa-exclamation-triangle pm-kpi-red"></i><div><span>Geciken Plan</span><strong>@Model.OverdueCount</strong></div></div>
+        <div class="pm-kpi"><i class="far fa-calendar-alt pm-kpi-orange"></i><div><span>30 Gün İçinde</span><strong>@Model.UpcomingCount</strong></div></div>
+        <div class="pm-kpi"><i class="fas fa-layer-group pm-kpi-purple"></i><div><span>Filtre Sonucu</span><strong>@Model.TotalCount</strong></div></div>
+    </div>
+    <section class="pm-panel pm-monitor-results">
+        <header><div><h2><i class="fas fa-table mr-2 text-primary"></i> Kolon Bazlı Bakım Planı İzleme</h2>
+            <p>Demirbaş Listesi'ndeki gibi her sütundan filtreleyebilirsiniz. Filtreler SQL üzerinde birlikte uygulanır.</p></div></header>
+        <form asp-area="Admin" asp-controller="PlannedMaintenance" asp-action="Index" method="get" id="pm-monitor-filter-form">
+            <div class="pm-monitor-controls">
+                <span><i class="fas fa-filter mr-1"></i> Filtreleri ilgili sütunun altına girin; ardından <strong>Filtrele</strong> butonuna basın.</span>
+                <div class="pm-monitor-control-actions">
+                    <button type="submit" class="btn btn-primary" name="Page" value="1"><i class="fas fa-search mr-1"></i> Filtrele</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary"><i class="fas fa-undo mr-1"></i> Temizle</a>
+                </div>
+            </div>
+            <div class="table-responsive pm-monitor-scroll" role="region" aria-label="Bakım planları, yatay kaydırılabilir tablo" tabindex="0">
+                <table class="table table-hover pm-monitor-table pm-monitor-columns mb-0">
+                    <thead>
+                        <tr class="pm-monitor-column-names">
+                            <th scope="col">Demirbaş Kodu</th>
+                            <th scope="col">Demirbaş Adı</th>
+                            <th scope="col">Kategori</th>
+                            <th scope="col">Kullanan Birim</th>
+                            <th scope="col">Zimmetli Personel</th>
+                            <th scope="col">Barkod</th>
+                            <th scope="col">Bakım Alt Türü / Hedef Birim</th>
+                            <th scope="col">Periyot</th>
+                            <th scope="col">Son Bakım</th>
+                            <th scope="col">Sonraki Bakım</th>
+                            <th scope="col">İş Emri</th>
+                            <th scope="col">Durum</th>
+                            <th scope="col">İşlem</th>
+                        </tr>
+                        <tr class="pm-monitor-column-filters">
+                            <th><input name="Code" class="form-control" maxlength="100" value="@Model.Filter.Code" placeholder="Kod ara" aria-label="Demirbaş kodu filtresi" /></th>
+                            <th><input name="AssetName" class="form-control" maxlength="100" value="@Model.Filter.AssetName" placeholder="Ad ara" aria-label="Demirbaş adı filtresi" /></th>
+                            <th><select name="CategoryId" class="form-control" aria-label="Kategori filtresi">
+                                <option value="">Tüm kategoriler</option>
+                                @foreach(var category in Model.AssetCategories) {
+                                    <option value="@category.Id" selected="@(Model.Filter.CategoryId == category.Id)">@category.Name</option>
+                                }
+                            </select></th>
+                            <th><input name="UsingUnit" class="form-control" maxlength="100" value="@Model.Filter.UsingUnit" placeholder="Birim ara" aria-label="Kullanan birim filtresi" /></th>
+                            <th><input name="Custodian" class="form-control" maxlength="100" value="@Model.Filter.Custodian" placeholder="Personel ara" aria-label="Zimmetli personel filtresi" /></th>
+                            <th><input name="Barcode" class="form-control" maxlength="100" value="@Model.Filter.Barcode" placeholder="Barkod ara" aria-label="Barkod filtresi" /></th>
+                            <th><div class="pm-filter-stacked">
+                                <input name="SubType" class="form-control" maxlength="100" value="@Model.Filter.SubType" placeholder="Alt tür ara" aria-label="İş alt türü filtresi" />
+                                <input name="WorkUnit" class="form-control" maxlength="100" value="@Model.Filter.WorkUnit" placeholder="Hedef birim ara" aria-label="Hedef birim filtresi" />
+                            </div></th>
+                            <th><select name="PeriodUnit" class="form-control" aria-label="Bakım periyodu filtresi">
+                                <option value="">Tüm periyotlar</option>
+                                <option value="Day" selected="@(Model.Filter.PeriodUnit == "Day")">Gün</option>
+                                <option value="Month" selected="@(Model.Filter.PeriodUnit == "Month")">Ay</option>
+                                <option value="Year" selected="@(Model.Filter.PeriodUnit == "Year")">Yıl</option>
+                            </select></th>
+                            <th><input type="date" name="LastMaintenanceFrom" class="form-control"
+                                       value="@Model.Filter.LastMaintenanceFrom?.ToString("yyyy-MM-dd")" title="Bu tarih veya sonrası" aria-label="Son bakım en erken tarih filtresi" /></th>
+                            <th><input type="date" name="NextMaintenanceUntil" class="form-control"
+                                       value="@Model.Filter.NextMaintenanceUntil?.ToString("yyyy-MM-dd")" title="Bu tarih veya öncesi" aria-label="Sonraki bakım en geç tarih filtresi" /></th>
+                            <th><input name="WorkOrderNumber" class="form-control" maxlength="100" value="@Model.Filter.WorkOrderNumber" placeholder="İş emri ara" aria-label="İş emri numarası filtresi" /></th>
+                            <th><select name="Status" class="form-control" aria-label="Plan durumu filtresi">
+                                <option value="all" selected="@(Model.Filter.Status == "all")">Tümü</option>
+                                <option value="active" selected="@(Model.Filter.Status == "active")">Aktif</option>
+                                <option value="inactive" selected="@(Model.Filter.Status == "inactive")">Pasif</option>
+                                <option value="overdue" selected="@(Model.Filter.Status == "overdue")">Gecikmiş</option>
+                                <option value="upcoming" selected="@(Model.Filter.Status == "upcoming")">30 Gün</option>
+                            </select></th>
+                            <th><span class="pm-monitor-filter-hint">Filtrele ↗</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach(var x in Model.Items)
+                    {
+                        var overdue = x.IsActive && x.NextMaintenanceDate < now && !x.HasOpenOrder;
+                        <tr>
+                            <td class="pm-code-cell"><strong>@x.AssetCode</strong></td>
+                            <td><strong>@x.AssetName</strong><div class="small text-muted">@x.AssetUnit</div></td>
+                            <td>@x.Category</td>
+                            <td>@(string.IsNullOrWhiteSpace(x.UsingUnit) ? "—" : x.UsingUnit)</td>
+                            <td>@(string.IsNullOrWhiteSpace(x.Custodian) ? "Zimmet yok" : x.Custodian)</td>
+                            <td><span class="pm-barcode-value">@(string.IsNullOrWhiteSpace(x.Barcode) ? "—" : x.Barcode)</span></td>
+                            <td><strong>@x.SubType</strong><div class="small text-muted">@x.WorkUnit</div></td>
+                            <td><span class="pm-period-pill">@x.PeriodCount @Period(x.PeriodUnit)</span></td>
+                            <td>@(x.LastMaintenanceDate.HasValue ? TrDate(x.LastMaintenanceDate.Value) : "Henüz yapılmadı")</td>
+                            <td class="@(overdue ? "text-danger font-weight-bold" : "")">@TrDate(x.NextMaintenanceDate)</td>
+                            <td>@if(x.LatestWorkOrderId.HasValue) {
+                                <a asp-area="Admin" asp-controller="WorkOrderV20" asp-action="Details"
+                                   asp-route-id="@x.LatestWorkOrderId" title="İş emri detayını aç">@x.LatestWorkOrderNumber <i class="fas fa-external-link-alt fa-xs"></i></a>
+                                } else { <span class="text-muted">Henüz oluşmadı</span> }</td>
+                            <td>@if(!x.IsActive){<span class="badge badge-secondary">Pasif</span>}
+                                else if(x.HasOpenOrder){<span class="badge badge-info">İş Emri Açık</span>}
+                                else if(overdue){<span class="badge badge-danger">Gecikmiş</span>}
+                                else{<span class="badge badge-success">Aktif</span>}</td>
+                            <td><div class="pm-action-cell">
+                                @if(x.WorkUnitId == Model.CurrentUnitId) {
+                                    <a asp-action="Edit" asp-route-id="@x.Id" class="btn btn-sm btn-outline-primary"
+                                       title="Bakım periyodunu düzenle veya planı pasife al"><i class="fas fa-pen mr-1"></i> Düzenle</a>
+                                }
+                                <a asp-area="Admin" asp-controller="AssetWizard" asp-action="Details" asp-route-id="@x.AssetId"
+                                   asp-fragment="adv-pane-maintenance"
+                                   class="btn btn-sm btn-outline-secondary pm-asset-detail-link"
+                                   title="Demirbaş detayı ve bakım geçmişini aç"
+                                   aria-label="@x.AssetName demirbaşının bakım geçmişini aç"
+                                   data-pm-tooltip="Demirbaş detayına git ve Bakım Geçmişi sekmesini aç">
+                                    <i class="fas fa-box-open mr-1" aria-hidden="true"></i><span>Demirbaş Detayı</span></a>
+                            </div></td>
+                        </tr>
+                    }
+                    @if(Model.Items.Count == 0) {
+                        <tr><td colspan="13" class="text-center text-muted py-5">Bu filtrelerde bakım planı bulunamadı. Filtreleri temizleyerek tekrar deneyin.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <footer class="pm-table-footer">
+                <span><strong>@Model.TotalCount</strong> kayıt · Sayfa @Model.Page / @Model.PageCount · Her sayfada en fazla 25 kayıt</span>
+                <nav aria-label="Bakım planı sayfaları">
+                    @if(Model.Page > 1) {
+                        <button type="submit" name="Page" value="@(Model.Page - 1)" class="btn btn-sm btn-outline-primary"><i class="fas fa-chevron-left mr-1"></i> Önceki</button>
+                    }
+                    @if(Model.Page < Model.PageCount) {
+                        <button type="submit" name="Page" value="@(Model.Page + 1)" class="btn btn-sm btn-outline-primary">Sonraki <i class="fas fa-chevron-right ml-1"></i></button>
+                    }
+                </nav>
+            </footer>
+        </form>
+    </section>
+</div>

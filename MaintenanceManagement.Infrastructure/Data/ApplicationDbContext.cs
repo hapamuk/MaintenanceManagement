@@ -181,6 +181,9 @@ namespace MaintenanceManagement.Infrastructure.Data
         public DbSet<PlannedMaintenance> PlannedMaintenances
         { get; set; } = null!;
 
+        public DbSet<PlannedMaintenanceDispatch> PlannedMaintenanceDispatches
+        { get; set; } = null!;
+
         public DbSet<MaintenanceChecklist> MaintenanceChecklists
         { get; set; } = null!;
 
@@ -518,6 +521,31 @@ namespace MaintenanceManagement.Infrastructure.Data
 
             #endregion
 
+
+            // V37: Planlı bakım gün/ay/yıl takvimleri ve tekil otomatik dağıtımlar.
+            modelBuilder.Entity<Asset>().HasIndex(x => new { x.UnitId, x.Name })
+                .HasDatabaseName("IX_Assets_UnitId_Name_Bakim");
+            modelBuilder.Entity<PlannedMaintenance>(e =>
+            {
+                e.Property(x => x.PeriodUnit).HasMaxLength(8).IsRequired().HasDefaultValue("Day");
+                e.HasIndex(x => new { x.UnitId, x.IsActive, x.NextMaintenanceDate });
+                e.HasIndex(x => new { x.AssetId, x.WorkSubTypeId, x.IsActive });
+            });
+            modelBuilder.Entity<PlannedMaintenanceDispatch>(e =>
+            {
+                e.ToTable("PlannedMaintenanceDispatches");
+                e.HasKey(x => x.Id);
+                e.HasIndex(x => new { x.PlannedMaintenanceId, x.ScheduledForUtc }).IsUnique();
+                e.HasIndex(x => x.WorkOrderId).IsUnique();
+                e.HasOne(x => x.PlannedMaintenance).WithMany()
+                    .HasForeignKey(x => x.PlannedMaintenanceId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.WorkOrder).WithMany()
+                    .HasForeignKey(x => x.WorkOrderId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<WorkOrder>()
+                .HasOne(x => x.Team).WithMany(x => x.WorkOrders)
+                .HasForeignKey(x => x.TeamId).IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
 
             #region WorkOrder Fluent API
 
